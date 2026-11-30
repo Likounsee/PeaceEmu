@@ -121,8 +121,9 @@ pub fn apply_activation(
         ACCENT_ROSE => next.accent = 5,
         RESET => {
             next.dark_mode = true;
-            next.accent = 1;
-            next.language = 0;
+            // Match the existing application's DEFAULT_ACCENT (Indigo).
+            // Resetting appearance must not silently change the UI language.
+            next.accent = 0;
         }
         _ => return None,
     }
@@ -214,8 +215,8 @@ mod tests {
             apply_activation(initial, RESET),
             Some(AppearanceSelection {
                 dark_mode: true,
-                accent: 1,
-                language: 0,
+                accent: 0,
+                language: 1,
             })
         );
     }
