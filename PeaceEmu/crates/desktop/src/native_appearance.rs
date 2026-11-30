@@ -134,6 +134,18 @@ pub fn selected_language(tree: &ComponentTree) -> Option<usize> {
     tree.combo_box_selected(LANGUAGE).filter(|index| *index <= 1)
 }
 
+/// Copies a validated native language selection into the preference state.
+/// Invalid or absent combo-box values leave the existing language unchanged.
+pub fn apply_language_selection(
+    selection: AppearanceSelection,
+    language: Option<usize>,
+) -> AppearanceSelection {
+    let Some(language) = language.filter(|index| *index <= 1) else {
+        return selection;
+    };
+    AppearanceSelection { language, ..selection }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -226,6 +238,21 @@ mod tests {
             Some(ghostengine::ComponentKind::RadioButton { selected: true, .. })
         ));
         assert_eq!(selected_language(&tree), Some(1));
+    }
+
+    #[test]
+    fn language_selection_updates_only_for_supported_values() {
+        let initial = AppearanceSelection {
+            dark_mode: false,
+            accent: 4,
+            language: 0,
+        };
+        assert_eq!(
+            apply_language_selection(initial, Some(1)),
+            AppearanceSelection { language: 1, ..initial }
+        );
+        assert_eq!(apply_language_selection(initial, Some(2)), initial);
+        assert_eq!(apply_language_selection(initial, None), initial);
     }
 
     #[test]
