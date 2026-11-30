@@ -28,6 +28,17 @@ fn status_badge(ui: &mut egui::Ui, text: &str, color: egui::Color32) {
     theme::badge(ui, text, color);
 }
 
+fn module_brand_index(id: &str) -> usize {
+    let normalized = id.to_ascii_lowercase();
+    if normalized.starts_with("xbox") {
+        1
+    } else if normalized.starts_with("playstation") || normalized.starts_with("ps") {
+        2
+    } else {
+        0
+    }
+}
+
 fn module_display_name(id: &str) -> String {
     match id {
         "nes" => "Nintendo (NES)".to_owned(),
@@ -66,20 +77,10 @@ fn persist_nes_install_state(version: Option<&str>) -> Result<(), String> {
 
     if let Some(version) = version {
         state
-            .record_installed(id.clone(), version.to_owned())
+            .record_installed(id, version.to_owned())
             .map_err(|error| error.to_string())?;
-        let mut selected = state.selected_modules().to_vec();
-        selected.push(id);
-        state.set_selection(selected);
     } else {
         state.record_uninstalled(&id);
-        let selected = state
-            .selected_modules()
-            .iter()
-            .filter(|selected| *selected != &id)
-            .cloned()
-            .collect::<Vec<_>>();
-        state.set_selection(selected);
     }
     store.save(&state).map_err(|error| error.to_string())
 }
@@ -94,10 +95,28 @@ fn version_from_installed_path(path: &std::path::Path) -> Option<String> {
 
 impl DesktopApp {
     pub(super) fn show_systems(&mut self, ui: &mut egui::Ui) {
+        if let Some(receiver) = self.nes_install_progress_receiver.take() {
+            let mut keep_receiver = true;
+            loop {
+                match receiver.try_recv() {
+                    Ok(progress) => self.nes_install_progress = Some(progress),
+                    Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        keep_receiver = false;
+                        break;
+                    }
+                }
+            }
+            if keep_receiver {
+                self.nes_install_progress_receiver = Some(receiver);
+            }
+        }
+
         if let Some(receiver) = self.nes_install_receiver.take() {
             match receiver.try_recv() {
                 Ok(Ok(path)) => {
                     self.nes_installing = false;
+                    self.nes_install_progress_receiver = None;
                     let persisted = version_from_installed_path(&path)
                         .ok_or_else(|| "version du paquet installé introuvable".to_owned())
                         .and_then(|version| persist_nes_install_state(Some(&version)));
@@ -116,6 +135,8 @@ impl DesktopApp {
                 }
                 Ok(Err(error)) => {
                     self.nes_installing = false;
+                    self.nes_install_progress_receiver = None;
+                    self.nes_install_progress = None;
                     self.message = if self.language == "fr" {
                         format!("Échec de l’installation de Nintendo (NES) : {error}")
                     } else {
@@ -127,6 +148,8 @@ impl DesktopApp {
                 }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                     self.nes_installing = false;
+                    self.nes_install_progress_receiver = None;
+                    self.nes_install_progress = None;
                     self.message = if self.language == "fr" {
                         "Le téléchargement du module Nintendo (NES) s’est interrompu.".to_owned()
                     } else {
@@ -247,82 +270,121 @@ impl DesktopApp {
             &palette,
             self.language_pack.text("ui.systems_page.001"),
             if french {
-                "Installez un module pour ajouter sa console. L’installation l’active automatiquement."
+                "Installez une console : elle sera ajoutée directement à PeaceEmu et prête à être utilisée."
             } else {
-                "Install a module to add its console. Installing it makes it ready to use."
+                "Install a console to add it directly to PeaceEmu, ready to use."
             },
             |_| {},
         );
 
-        let columns = if ui.available_width() < 620.0 { 1 } else { 3 };
-        ui.columns(columns, |cols| {
-            let stats = [
-                (
-                    if french { "DISPONIBLES" } else { "AVAILABLE" },
-                    available_ids.len().to_string(),
-                    if french {
-                        "catalogue compatible + cœurs intégrés"
-                    } else {
-                        "compatible catalogue + built-in cores"
-                    },
-                ),
-                (
-                    if french { "INSTALLÉS" } else { "INSTALLED" },
-                    installed_ids.len().to_string(),
-                    if french {
-                        "prêts à être utilisés"
-                    } else {
-                        "ready to use"
-                    },
-                ),
-                (
-                    if french { "INTÉGRÉS" } else { "BUILT IN" },
-                    registered.len().to_string(),
-                    if french {
-                        "fournis avec l’application"
-                    } else {
-                        "shipped with the app"
-                    },
-                ),
-            ];
-            for (index, (label, value, detail)) in stats.into_iter().enumerate() {
-                theme::card(&mut cols[index % columns], &palette, |ui| {
-                    ui.set_width(ui.available_width());
+        // Installation outcomes are stored in the app-wide message field. Keep
+        // them visible on the Systems page instead of silently swallowing errors.
+        if !self.message.is_empty() {
+            let is_error = self.message.starts_with("Échec")
+                || self.message.starts_with("Le téléchargement")
+                || self
+                    .message
+                    .starts_with("Nintendo (NES) module download stopped")
+                || self
+                    .message
+                    .starts_with("Nintendo (NES) installation failed");
+            theme::card(ui, &palette, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(
+                    egui::RichText::new(&self.message)
+                        .color(if is_error {
+                            palette.danger
+                        } else {
+                            palette.text
+                        })
+                        .strong(),
+                );
+            });
+            ui.add_space(8.0);
+        }
+
+        if let Some(progress) = self.nes_install_progress.as_ref() {
+            let stage = match (french, progress.stage) {
+                (true, "prepare") => "Préparation",
+                (true, "catalogue") => "Récupération des informations",
+                (true, "download") => "Téléchargement du module",
+                (true, "download_checksum") => "Téléchargement du fichier de contrôle",
+                (true, "verify") => "Vérification de l’intégrité",
+                (true, "extract_skipped") => "Décompression : non nécessaire",
+                (true, "install") => "Installation des fichiers",
+                (true, "finalize") => "Finalisation",
+                (true, "done") => "Installation terminée",
+                (false, "prepare") => "Preparing",
+                (false, "catalogue") => "Fetching release information",
+                (false, "download") => "Downloading module",
+                (false, "download_checksum") => "Downloading checksum",
+                (false, "verify") => "Integrity verification",
+                (false, "extract_skipped") => "Extraction: not required",
+                (false, "install") => "Installing files",
+                (false, "finalize") => "Finalizing",
+                (false, "done") => "Installation complete",
+                (true, _) => "En cours",
+                (false, _) => "In progress",
+            };
+            theme::card(ui, &palette, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
                     ui.label(
-                        egui::RichText::new(label)
-                            .size(10.0)
-                            .strong()
-                            .color(palette.text_dim),
+                        egui::RichText::new(if french {
+                            "Installation de Nintendo (NES)"
+                        } else {
+                            "Nintendo (NES) installation"
+                        })
+                        .strong(),
                     );
-                    ui.label(egui::RichText::new(value).size(25.0).strong());
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(egui::RichText::new(format!("{}%", progress.percent)).strong());
+                    });
+                });
+                ui.add(egui::ProgressBar::new(progress.percent as f32 / 100.0));
+                ui.label(egui::RichText::new(stage).color(palette.text_dim));
+                if !progress.detail.is_empty() {
                     ui.label(
-                        egui::RichText::new(detail)
+                        egui::RichText::new(&progress.detail)
                             .size(11.0)
                             .color(palette.text_dim),
                     );
-                });
-            }
-        });
+                }
+            });
+        }
 
-        ui.add_space(14.0);
         ui.label(egui::RichText::new("MODULES").strong().size(13.0));
         ui.separator();
 
-        if module_ids.is_empty() {
+        let mut grouped_modules: [Vec<String>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+        for id in module_ids {
+            grouped_modules[module_brand_index(&id)].push(id);
+        }
+
+        ui.horizontal_wrapped(|ui| {
+            for (index, brand_name) in ["Nintendo", "Xbox", "PlayStation"].iter().enumerate() {
+                ui.selectable_value(&mut self.module_brand_tab, index, *brand_name);
+            }
+        });
+        ui.add_space(8.0);
+        let brand_index = self.module_brand_tab.min(2);
+        let brand_name = ["Nintendo", "Xbox", "PlayStation"][brand_index];
+        ui.label(egui::RichText::new(brand_name).strong().size(16.0));
+        ui.separator();
+        if grouped_modules[brand_index].is_empty() {
             theme::card(ui, &palette, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(
                     egui::RichText::new(if french {
-                        "Aucun module n’est disponible pour cette plateforme."
+                        "Aucune console disponible pour le moment."
                     } else {
-                        "No modules are available for this platform."
+                        "No console available yet."
                     })
                     .color(palette.text_dim),
                 );
             });
         }
-
-        for id in module_ids {
+        for id in grouped_modules[brand_index].iter().cloned() {
             let Ok(module_id) = ModuleId::new(id.clone()) else {
                 continue;
             };
@@ -480,7 +542,7 @@ impl DesktopApp {
                             ("Audio", caps.audio_output),
                             (
                                 if french { "États" } else { "Save states" },
-                                caps.save_states,
+                                caps.save_states && SAVE_STATES_ENABLED,
                             ),
                             (
                                 if french { "Sauvegardes" } else { "Saves" },
@@ -571,7 +633,7 @@ mod tests {
 
     #[test]
     fn module_inventory_deduplicates_built_in_catalogue_and_installed_entries() {
-        let registered = ["game-boy".to_owned(), "nes".to_owned()]
+        let registered = ["sample-console".to_owned(), "nes".to_owned()]
             .into_iter()
             .collect();
         let available = ["nes".to_owned(), "nintendo-switch".to_owned()]
@@ -582,14 +644,22 @@ mod tests {
         let inventory = module_inventory(&registered, &available, &installed);
         assert_eq!(inventory.len(), 3);
         assert!(inventory.contains("nes"));
-        assert!(inventory.contains("game-boy"));
+        assert!(inventory.contains("sample-console"));
         assert!(inventory.contains("nintendo-switch"));
     }
 
     #[test]
     fn module_display_names_are_readable_for_hyphenated_ids() {
-        assert_eq!(module_display_name("game-boy"), "Game Boy");
         assert_eq!(module_display_name("nintendo-switch"), "Nintendo Switch");
+    }
+
+    #[test]
+    fn consoles_are_grouped_by_manufacturer() {
+        assert_eq!(module_brand_index("nes"), 0);
+        assert_eq!(module_brand_index("nintendo-switch"), 0);
+        assert_eq!(module_brand_index("xbox-series-x"), 1);
+        assert_eq!(module_brand_index("playstation-5"), 2);
+        assert_eq!(module_brand_index("ps2"), 2);
     }
 
     #[test]
