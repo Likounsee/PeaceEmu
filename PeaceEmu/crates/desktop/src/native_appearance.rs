@@ -18,6 +18,8 @@ pub const ACCENT_ORANGE: ComponentId = ComponentId(1_014);
 pub const ACCENT_ROSE: ComponentId = ComponentId(1_015);
 pub const LANGUAGE: ComponentId = ComponentId(1_020);
 pub const RESET: ComponentId = ComponentId(1_030);
+pub const CUSTOM_ACCENT_HEX: ComponentId = ComponentId(1_040);
+pub const APPLY_CUSTOM_ACCENT: ComponentId = ComponentId(1_041);
 
 const ROW_HEIGHT: u32 = 42;
 
@@ -29,6 +31,15 @@ pub struct AppearanceSelection {
     /// 0 = French, 1 = English.
     pub language: usize,
 }
+
+const ACCENT_RGB: [[u8; 3]; 6] = [
+    [79, 70, 229],
+    [37, 99, 235],
+    [13, 148, 136],
+    [22, 163, 74],
+    [234, 88, 12],
+    [219, 39, 119],
+];
 
 const ACCENT_ACTIONS: [ComponentId; 6] = [
     ACCENT_INDIGO,
@@ -97,7 +108,18 @@ pub fn build(
         );
     }
 
+    let selected_rgb = ACCENT_RGB[selection.accent.min(ACCENT_RGB.len() - 1)];
+    let custom_hex = format!("#{:02X}{:02X}{:02X}", selected_rgb[0], selected_rgb[1], selected_rgb[2]);
+    let custom_label = if english { "Custom accent colour (#RRGGBB)" } else { "Couleur personnalisée (#RRGGBB)" };
+    let apply_label = if english { "Apply colour" } else { "Appliquer la couleur" };
+
     children.extend([
+        UiComponent::label(ComponentId(1_022), custom_label)
+            .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
+        UiComponent::text_input(CUSTOM_ACCENT_HEX, "#RRGGBB", custom_hex)
+            .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
+        UiComponent::button(APPLY_CUSTOM_ACCENT, apply_label)
+            .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
         UiComponent::label(ComponentId(1_021), language_label)
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
         UiComponent::combo_box(LANGUAGE, vec!["Français".to_owned(), "English".to_owned()])
@@ -146,6 +168,20 @@ pub fn apply_activation(
     Some(next)
 }
 
+/// Parses the custom accent field used by the original colour picker.
+/// Accepts an optional leading `#` and exactly six hexadecimal digits.
+pub fn parse_custom_accent(value: &str) -> Option<[u8; 3]> {
+    let digits = value.strip_prefix('#').unwrap_or(value);
+    if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    Some([
+        u8::from_str_radix(&digits[0..2], 16).ok()?,
+        u8::from_str_radix(&digits[2..4], 16).ok()?,
+        u8::from_str_radix(&digits[4..6], 16).ok()?,
+    ])
+}
+
 /// Reads the native language selector after GhostEngine processes its input.
 pub fn selected_language(tree: &ComponentTree) -> Option<usize> {
     tree.combo_box_selected(LANGUAGE)
@@ -191,6 +227,8 @@ mod tests {
             ACCENT_ROSE,
             LANGUAGE,
             RESET,
+            CUSTOM_ACCENT_HEX,
+            APPLY_CUSTOM_ACCENT,
         ] {
             assert!(
                 tree.find(id).is_some(),
@@ -249,6 +287,16 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn custom_accent_hex_accepts_valid_rgb_and_rejects_invalid_input() {
+        assert_eq!(parse_custom_accent("#4F46E5"), Some([79, 70, 229]));
+        assert_eq!(parse_custom_accent("2563eb"), Some([37, 99, 235]));
+        assert_eq!(parse_custom_accent("#12GG00"), None);
+        assert_eq!(parse_custom_accent("#12345"), None);
+        assert_eq!(parse_custom_accent("#12345678"), None);
+        assert_eq!(parse_custom_accent(" 123456"), None);
     }
 
     #[test]
