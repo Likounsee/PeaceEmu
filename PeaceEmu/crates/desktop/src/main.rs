@@ -25,6 +25,7 @@ use preferences::{
 };
 
 mod appearance_page;
+mod native_appearance;
 mod audio_output;
 mod controls_page;
 mod game_covers;
