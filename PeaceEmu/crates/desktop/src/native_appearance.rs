@@ -109,7 +109,12 @@ pub fn build(
     }
 
     let selected_rgb = ACCENT_RGB[selection.accent.min(ACCENT_RGB.len() - 1)];
-    let custom_hex = format!("#{:02X}{:02X}{:02X}", selected_rgb[0], selected_rgb[1], selected_rgb[2]);
+    let custom_hex = format!(
+        "#{:02X}{:02X}{:02X}",
+        selected_rgb[0],
+        selected_rgb[1],
+        selected_rgb[2]
+    );
     let custom_label = if english {
         "Custom accent colour (#RRGGBB)"
     } else {
