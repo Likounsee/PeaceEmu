@@ -42,27 +42,18 @@ const ACCENT_ACTIONS: [ComponentId; 6] = [
 /// Build the real Appearance controls using GhostEngine's retained UI system.
 /// The returned IDs are stable so the host can route actions to preference
 /// updates without coupling the view to the application controller.
-pub fn build(selection: AppearanceSelection) -> Result<ComponentTree, ghostengine::ComponentTreeError> {
+pub fn build(
+    selection: AppearanceSelection,
+) -> Result<ComponentTree, ghostengine::ComponentTreeError> {
     let accent_names = ["Indigo", "Blue", "Teal", "Green", "Orange", "Rose"];
     let mut children = vec![
-        UiComponent::label(ComponentId(1_000), "Apparence")
-            .with_layout_item(LayoutItem::fixed(44)),
+        UiComponent::label(ComponentId(1_000), "Apparence").with_layout_item(LayoutItem::fixed(44)),
         UiComponent::label(ComponentId(1_003), "Thème")
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
-        UiComponent::radio_button(
-            LIGHT_MODE,
-            "Clair",
-            1,
-            !selection.dark_mode,
-        )
-        .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
-        UiComponent::radio_button(
-            DARK_MODE,
-            "Sombre",
-            1,
-            selection.dark_mode,
-        )
-        .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
+        UiComponent::radio_button(LIGHT_MODE, "Clair", 1, !selection.dark_mode)
+            .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
+        UiComponent::radio_button(DARK_MODE, "Sombre", 1, selection.dark_mode)
+            .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
         UiComponent::label(ComponentId(1_004), "Couleur d’accentuation")
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
     ];
@@ -77,25 +68,20 @@ pub fn build(selection: AppearanceSelection) -> Result<ComponentTree, ghostengin
     children.extend([
         UiComponent::label(ComponentId(1_021), "Langue")
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
-        UiComponent::combo_box(
-            LANGUAGE,
-            vec!["Français".to_owned(), "English".to_owned()],
-        )
-        .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
+        UiComponent::combo_box(LANGUAGE, vec!["Français".to_owned(), "English".to_owned()])
+            .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
         UiComponent::button(RESET, "Rétablir les paramètres par défaut")
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
     ]);
 
-    ComponentTree::try_new(vec![
-        UiComponent::panel(
-            ComponentId(1_000_0),
-            StackLayout::new(LayoutDirection::Vertical)
-                .with_padding(Insets::all(24))
-                .with_gap(8),
-        )
-        .with_layout_item(LayoutItem::flexible())
-        .with_children(children),
-    ])
+    ComponentTree::try_new(vec![UiComponent::panel(
+        ComponentId(1_000_0),
+        StackLayout::new(LayoutDirection::Vertical)
+            .with_padding(Insets::all(24))
+            .with_gap(8),
+    )
+    .with_layout_item(LayoutItem::flexible())
+    .with_children(children)])
 }
 
 #[cfg(test)]
@@ -123,7 +109,11 @@ mod tests {
             LANGUAGE,
             RESET,
         ] {
-            assert!(tree.find(id).is_some(), "missing appearance control: {}", id.0);
+            assert!(
+                tree.find(id).is_some(),
+                "missing appearance control: {}",
+                id.0
+            );
         }
     }
 
