@@ -45,16 +45,32 @@ const ACCENT_ACTIONS: [ComponentId; 6] = [
 pub fn build(
     selection: AppearanceSelection,
 ) -> Result<ComponentTree, ghostengine::ComponentTreeError> {
+    let english = selection.language == 1;
+    let (page_title, theme_label, accent_label, language_label, reset_label) = if english {
+        ("Appearance", "Theme", "Accent colour", "Language", "Restore defaults")
+    } else {
+        ("Apparence", "Thème", "Couleur d’accentuation", "Langue", "Rétablir les paramètres par défaut")
+    };
     let accent_names = ["Indigo", "Blue", "Teal", "Green", "Orange", "Rose"];
     let mut children = vec![
-        UiComponent::label(ComponentId(1_000), "Apparence").with_layout_item(LayoutItem::fixed(44)),
-        UiComponent::label(ComponentId(1_003), "Thème")
+        UiComponent::label(ComponentId(1_000), page_title).with_layout_item(LayoutItem::fixed(44)),
+        UiComponent::label(ComponentId(1_003), theme_label)
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
-        UiComponent::radio_button(LIGHT_MODE, "Clair", 1, !selection.dark_mode)
-            .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
-        UiComponent::radio_button(DARK_MODE, "Sombre", 1, selection.dark_mode)
-            .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
-        UiComponent::label(ComponentId(1_004), "Couleur d’accentuation")
+        UiComponent::radio_button(
+            LIGHT_MODE,
+            if english { "Light" } else { "Clair" },
+            1,
+            !selection.dark_mode,
+        )
+        .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
+        UiComponent::radio_button(
+            DARK_MODE,
+            if english { "Dark" } else { "Sombre" },
+            1,
+            selection.dark_mode,
+        )
+        .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
+        UiComponent::label(ComponentId(1_004), accent_label)
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
     ];
 
@@ -66,12 +82,11 @@ pub fn build(
     }
 
     children.extend([
-        UiComponent::label(ComponentId(1_021), "Langue")
+        UiComponent::label(ComponentId(1_021), language_label)
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
         UiComponent::combo_box(LANGUAGE, vec!["Français".to_owned(), "English".to_owned()])
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
-        UiComponent::button(RESET, "Rétablir les paramètres par défaut")
-            .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
+        UiComponent::button(RESET, reset_label).with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
     ]);
 
     let mut tree = ComponentTree::try_new(vec![UiComponent::panel(
