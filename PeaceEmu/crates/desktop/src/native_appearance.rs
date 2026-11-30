@@ -225,6 +225,33 @@ mod tests {
     }
 
     #[test]
+    fn every_accent_action_selects_the_matching_radio_option() {
+        let initial = AppearanceSelection {
+            dark_mode: true,
+            accent: 0,
+            language: 0,
+        };
+
+        for (expected_index, action) in ACCENT_ACTIONS.iter().enumerate() {
+            let updated = apply_activation(initial, *action)
+                .expect("every accent control must be handled");
+            assert_eq!(updated.accent, expected_index);
+
+            let tree = build(updated).expect("appearance tree must remain valid");
+            for (index, candidate) in ACCENT_ACTIONS.iter().enumerate() {
+                assert_eq!(
+                    matches!(
+                        tree.find(*candidate).map(|component| component.kind()),
+                        Some(ghostengine::ComponentKind::RadioButton { selected: true, .. })
+                    ),
+                    index == expected_index,
+                    "accent radio selection mismatch for index {expected_index}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn reset_restores_the_application_defaults() {
         let initial = AppearanceSelection {
             dark_mode: false,
