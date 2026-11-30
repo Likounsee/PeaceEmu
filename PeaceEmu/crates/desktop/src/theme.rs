@@ -385,23 +385,36 @@ pub fn paint_icon(painter: &egui::Painter, center: Pos2, size: f32, icon: Icon, 
         Icon::Home => {
             painter.add(egui::Shape::closed_line(
                 vec![
-                    at(-0.8, -0.1),
+                    at(-0.9, -0.05),
                     at(0.0, -0.85),
-                    at(0.8, -0.1),
-                    at(0.8, 0.8),
-                    at(-0.8, 0.8),
+                    at(0.9, -0.05),
+                    at(0.72, -0.05),
+                    at(0.72, 0.8),
+                    at(-0.72, 0.8),
+                    at(-0.72, -0.05),
                 ],
                 stroke,
             ));
+            painter.line_segment([at(-0.2, 0.8), at(-0.2, 0.25)], stroke);
+            painter.line_segment([at(0.2, 0.8), at(0.2, 0.25)], stroke);
         }
         Icon::Library => {
-            for (x, y) in [(-0.9, -0.9), (0.1, -0.9), (-0.9, 0.1), (0.1, 0.1)] {
-                painter.rect_stroke(
-                    Rect::from_min_size(at(x, y), egui::vec2(half * 0.8, half * 0.8)),
-                    Rounding::same(2.0),
-                    stroke,
-                );
-            }
+            painter.rect_stroke(
+                Rect::from_min_max(at(-0.85, -0.75), at(0.85, 0.75)),
+                Rounding::same(2.0),
+                stroke,
+            );
+            painter.line_segment([at(0.0, -0.75), at(0.0, 0.75)], stroke);
+            painter.line_segment([at(-0.58, -0.35), at(-0.18, -0.35)], stroke);
+            painter.line_segment([at(0.18, -0.35), at(0.58, -0.35)], stroke);
+        }
+        Icon::Sidebar => {
+            painter.rect_stroke(
+                Rect::from_min_max(at(-0.9, -0.7), at(0.9, 0.7)),
+                Rounding::same(2.0),
+                stroke,
+            );
+            painter.line_segment([at(-0.25, -0.7), at(-0.25, 0.7)], stroke);
         }
         Icon::Game => {
             painter.rect_stroke(
@@ -430,18 +443,10 @@ pub fn paint_icon(painter: &egui::Painter, center: Pos2, size: f32, icon: Icon, 
                 painter.circle_filled(at(knob, y), 2.6, color);
             }
         }
-        Icon::Sidebar => {
-            painter.rect_stroke(
-                Rect::from_min_max(at(-0.9, -0.75), at(0.9, 0.75)),
-                Rounding::same(3.0),
-                stroke,
-            );
-            painter.line_segment([at(-0.3, -0.75), at(-0.3, 0.75)], stroke);
-        }
     }
 }
 
-/// A square icon button for the left rail.
+/// A compact square navigation button used by the persistent left rail.
 pub fn rail_button(
     ui: &mut egui::Ui,
     palette: &Palette,
@@ -450,9 +455,8 @@ pub fn rail_button(
     tooltip: &str,
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(egui::vec2(44.0, 44.0), egui::Sense::click());
-    let painter = ui.painter();
     if selected || response.hovered() {
-        painter.rect_filled(
+        ui.painter().rect_filled(
             rect,
             Rounding::same(10.0),
             if selected {
@@ -463,11 +467,11 @@ pub fn rail_button(
         );
     }
     let color = if selected {
-        palette.text
+        palette.accent
     } else {
         palette.text_dim
     };
-    paint_icon(painter, rect.center(), 20.0, icon, color);
+    paint_icon(ui.painter(), rect.center(), 19.0, icon, color);
     response
         .on_hover_text(tooltip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -541,9 +545,6 @@ pub fn nav_item(
 }
 
 /// Logo shown at the top of the icon rail, decoded once and cached in egui's memory.
-///
-/// `bird.png` is currently very large (about 6 MB); a 256 px copy would keep the
-/// binary and the first frame lighter. Only change the path below to swap it.
 const LOGO_PNG: &[u8] = include_bytes!("../assets/branding/bird.png");
 
 pub fn logo_texture(context: &egui::Context) -> Option<egui::TextureHandle> {
