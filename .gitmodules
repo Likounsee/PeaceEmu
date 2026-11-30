@@ -1,0 +1,3 @@
+[submodule "PeaceEmu/vendor/GhostEngine"]
+	path = PeaceEmu/vendor/GhostEngine
+	url = https://github.com/Likounsee/GhostEngine.git
