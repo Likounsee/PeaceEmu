@@ -4,13 +4,17 @@ version = "0.3.0"
 description = "Experimental native desktop frontend for PeaceEmu"
 edition = "2021"
 license = "LicenseRef-Proprietary"
-rust-version = "1.78"
+rust-version = "1.87"
 repository = "https://github.com/Likounsee/PeaceEmu"
 
 # Give the installed process a product name instead of the crate's internal name.
 [[bin]]
 name = "peaceemu"
 path = "src/main.rs"
+
+[[example]]
+name = "ghostengine_host_probe"
+required-features = []
 
 [build-dependencies]
 image = { version = "=0.24.9", default-features = false, features = ["png"] }
@@ -22,6 +26,9 @@ windows-app-identity = { version = "0.1.0", path = "../windows-app-identity" }
 [dependencies]
 host-app = { version = "0.1.0", path = "../app" }
 emulation-core = { version = "0.1.0", path = "../core" }
+# GhostEngine 2D V1 owns the new rendering path. Keep egui/eframe temporarily
+# while the desktop screens are migrated incrementally to native draw commands.
+ghostengine = { git = "https://github.com/Likounsee/GhostEngine", branch = "GhostEngine", package = "ghostengine", default-features = false, features = ["native-window", "simd", "parallel-rendering"] }
 eframe = { version = "=0.27.2", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
 image = { version = "=0.24.9", default-features = false, features = ["png", "jpeg", "webp"] }
 ed25519-dalek = "=2.1.1"
