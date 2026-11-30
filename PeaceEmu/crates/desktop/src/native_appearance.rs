@@ -63,7 +63,11 @@ pub fn build(
             "Rétablir les paramètres par défaut",
         )
     };
-    let accent_names = ["Indigo", "Blue", "Teal", "Green", "Orange", "Rose"];
+    let accent_names = if english {
+        ["Indigo", "Blue", "Teal", "Green", "Orange", "Rose"]
+    } else {
+        ["Indigo", "Bleu", "Sarcelle", "Vert", "Orange", "Rose"]
+    };
     let mut children = vec![
         UiComponent::label(ComponentId(1_000), page_title).with_layout_item(LayoutItem::fixed(44)),
         UiComponent::label(ComponentId(1_003), theme_label)
