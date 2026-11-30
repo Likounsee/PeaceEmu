@@ -74,14 +74,18 @@ pub fn build(
             .with_layout_item(LayoutItem::fixed(ROW_HEIGHT)),
     ]);
 
-    ComponentTree::try_new(vec![UiComponent::panel(
-        ComponentId(1_000_0),
+    let mut tree = ComponentTree::try_new(vec![UiComponent::panel(
+        ComponentId(10_000),
         StackLayout::new(LayoutDirection::Vertical)
             .with_padding(Insets::all(24))
             .with_gap(8),
     )
     .with_layout_item(LayoutItem::flexible())
-    .with_children(children)])
+    .with_children(children)])?;
+    // GhostEngine combo boxes start without a committed selection. Restore the
+    // persisted language so the control reflects the application's real state.
+    tree.set_combo_box_selected(LANGUAGE, Some(selection.language.min(1)));
+    Ok(tree)
 }
 
 
@@ -109,6 +113,11 @@ pub fn apply_activation(
         _ => return None,
     }
     Some(next)
+}
+
+/// Reads the native language selector after GhostEngine processes its input.
+pub fn selected_language(tree: &ComponentTree) -> Option<usize> {
+    tree.combo_box_selected(LANGUAGE).filter(|index| *index <= 1)
 }
 
 #[cfg(test)]
@@ -197,5 +206,21 @@ mod tests {
             tree.find(ACCENT_ORANGE).map(|component| component.kind()),
             Some(ghostengine::ComponentKind::RadioButton { selected: true, .. })
         ));
+        assert_eq!(selected_language(&tree), Some(1));
+    }
+
+    #[test]
+    fn language_selector_restores_and_reads_persisted_value() {
+        let mut tree = build(AppearanceSelection {
+            dark_mode: false,
+            accent: 0,
+            language: 0,
+        })
+        .expect("appearance component IDs must be unique");
+        assert_eq!(selected_language(&tree), Some(0));
+        assert!(tree.set_combo_box_selected(LANGUAGE, Some(1)));
+        assert_eq!(selected_language(&tree), Some(1));
+        assert!(!tree.set_combo_box_selected(LANGUAGE, Some(2)));
+        assert_eq!(selected_language(&tree), Some(1));
     }
 }
