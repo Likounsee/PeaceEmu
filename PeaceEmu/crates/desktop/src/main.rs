@@ -25,7 +25,6 @@ use preferences::{
 };
 
 mod appearance_page;
-mod native_appearance;
 mod audio_output;
 mod controls_page;
 mod game_covers;
@@ -38,6 +37,7 @@ mod key_bindings;
 mod language_pack;
 mod library_page;
 pub mod manifest_ed25519;
+mod native_appearance;
 mod nes_module_manager;
 mod nes_probe;
 mod preferences;
