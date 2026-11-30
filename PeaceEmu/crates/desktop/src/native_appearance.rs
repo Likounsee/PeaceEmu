@@ -88,7 +88,6 @@ pub fn build(
     Ok(tree)
 }
 
-
 /// Apply a stable control activation to the current appearance preferences.
 /// Returns `None` for controls owned by another page or for unknown IDs.
 pub fn apply_activation(
@@ -153,7 +152,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn appearance_actions_update_only_their_own_preference() {
         let initial = AppearanceSelection {
@@ -163,11 +161,17 @@ mod tests {
         };
         assert_eq!(
             apply_activation(initial, LIGHT_MODE),
-            Some(AppearanceSelection { dark_mode: false, ..initial })
+            Some(AppearanceSelection {
+                dark_mode: false,
+                ..initial
+            })
         );
         assert_eq!(
             apply_activation(initial, ACCENT_ROSE),
-            Some(AppearanceSelection { accent: 5, ..initial })
+            Some(AppearanceSelection {
+                accent: 5,
+                ..initial
+            })
         );
         assert_eq!(apply_activation(initial, ComponentId(99_999)), None);
     }
