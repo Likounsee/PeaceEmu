@@ -6,8 +6,8 @@
 //! cargo run --manifest-path PeaceEmu/crates/desktop/Cargo.toml --example ghostengine_host_probe
 
 use ghostengine::{
-    ComponentId, ComponentTree, DesktopHost, FontFace, HostEvent, HostRunControl,
-    InputState, Insets, LayoutDirection, LayoutItem, Rect, StackLayout, UiComponent, UiTheme,
+    ComponentId, ComponentTree, DesktopHost, FontFace, HostEvent, HostRunControl, InputState,
+    Insets, LayoutDirection, LayoutItem, Rect, StackLayout, UiComponent, UiTheme,
 };
 use std::{error::Error, fs, path::PathBuf};
 
@@ -37,8 +37,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     )
     .with_layout_item(LayoutItem::flexible())
     .with_children(vec![
-        UiComponent::label(ComponentId(1), "PeaceEmu")
-            .with_layout_item(LayoutItem::fixed(48)),
+        UiComponent::label(ComponentId(1), "PeaceEmu").with_layout_item(LayoutItem::fixed(48)),
         UiComponent::label(
             ComponentId(2),
             "GhostEngine 2D V1 · native desktop integration preview",
@@ -54,8 +53,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             "Le rendu et les interactions de cette fenêtre sont assurés par GhostEngine.",
         )
         .with_layout_item(LayoutItem::flexible()),
-        UiComponent::label(STATUS, "Prêt · sélectionne une page pour tester les interactions.")
-            .with_layout_item(LayoutItem::fixed(52)),
+        UiComponent::label(
+            STATUS,
+            "Prêt · sélectionne une page pour tester les interactions.",
+        )
+        .with_layout_item(LayoutItem::fixed(52)),
     ])]);
     let theme = UiTheme::default();
 
