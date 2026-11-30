@@ -1,7 +1,0 @@
-[package]
-name="peaceemu-proto"
-version="0.1.0"
-edition="2021"
-[dependencies]
-ghostengine={git="https://github.com/Likounsee/GhostEngine.git",rev="7f7e1480a6aaac1c3eff4ca95b9332f7942518a3",features=["image-decoding","native-window"]}
-[workspace]
