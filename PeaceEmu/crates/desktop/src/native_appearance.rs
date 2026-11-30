@@ -47,9 +47,21 @@ pub fn build(
 ) -> Result<ComponentTree, ghostengine::ComponentTreeError> {
     let english = selection.language == 1;
     let (page_title, theme_label, accent_label, language_label, reset_label) = if english {
-        ("Appearance", "Theme", "Accent colour", "Language", "Restore defaults")
+        (
+            "Appearance",
+            "Theme",
+            "Accent colour",
+            "Language",
+            "Restore defaults",
+        )
     } else {
-        ("Apparence", "Thème", "Couleur d’accentuation", "Langue", "Rétablir les paramètres par défaut")
+        (
+            "Apparence",
+            "Thème",
+            "Couleur d’accentuation",
+            "Langue",
+            "Rétablir les paramètres par défaut",
+        )
     };
     let accent_names = ["Indigo", "Blue", "Teal", "Green", "Orange", "Rose"];
     let mut children = vec![
@@ -132,7 +144,8 @@ pub fn apply_activation(
 
 /// Reads the native language selector after GhostEngine processes its input.
 pub fn selected_language(tree: &ComponentTree) -> Option<usize> {
-    tree.combo_box_selected(LANGUAGE).filter(|index| *index <= 1)
+    tree.combo_box_selected(LANGUAGE)
+        .filter(|index| *index <= 1)
 }
 
 /// Copies a validated native language selection into the preference state.
@@ -144,7 +157,10 @@ pub fn apply_language_selection(
     let Some(language) = language.filter(|index| *index <= 1) else {
         return selection;
     };
-    AppearanceSelection { language, ..selection }
+    AppearanceSelection {
+        language,
+        ..selection
+    }
 }
 
 #[cfg(test)]
@@ -250,7 +266,10 @@ mod tests {
         };
         assert_eq!(
             apply_language_selection(initial, Some(1)),
-            AppearanceSelection { language: 1, ..initial }
+            AppearanceSelection {
+                language: 1,
+                ..initial
+            }
         );
         assert_eq!(apply_language_selection(initial, Some(2)), initial);
         assert_eq!(apply_language_selection(initial, None), initial);
