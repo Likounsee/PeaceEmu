@@ -87,7 +87,6 @@
     "Commandes": "Controls",
     "Application": "Application",
     "Mises à jour": "Updates",
-    "Style de l'interface": "Interface style",
     "Couleur d'accentuation": "Accent color",
     "Luminosité du thème": "Theme brightness",
     "Clair": "Light",
@@ -121,7 +120,6 @@
   "prefixes": {
     "Préférences illisibles": "Unreadable preferences, they will not be modified",
     "Impossible d'enregistrer : ": "Could not save: ",
-    "Style non enregistré : ": "Style not saved: ",
     "Commande non envoyée au module : ": "Command not sent to the module: ",
     "Nom non rétabli : ": "Name not restored: ",
     "Jaquette non retirée : ": "Cover not removed: ",
