@@ -265,10 +265,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         if app.busy() || canvas.has_pending_covers() {
             // Les sessions NES tournent dans un processus séparé. Dix sondages/s
-            // suffisent pour actualiser leur état sans imposer 20 présentations/s.
-            HostRunControl::RedrawAfter(Duration::from_millis(100))
-        } else {
+            // suffisent pour actualiser leur état sans présenter une image inchangée.
+            if dirty {
+                HostRunControl::RedrawAfter(Duration::from_millis(100))
+            } else {
+                HostRunControl::RedrawAfterWithoutPresent(Duration::from_millis(100))
+            }
+        } else if dirty {
             HostRunControl::Wait
+        } else {
+            HostRunControl::WaitWithoutPresent
         }
     })?;
     Ok(())
