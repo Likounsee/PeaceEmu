@@ -40,7 +40,6 @@ pub enum Page {
 #[derive(Clone, Copy, Debug)]
 pub enum Action {
     Go(Page),
-    Style(usize),
     Tab(usize),
     Filter(usize),
     Select(usize),
@@ -144,7 +143,6 @@ pub struct Backend {
     job: Option<Job>,
     pub installed: Option<PathBuf>,
     pub page: Page,
-    pub style: usize,
     pub tab: usize,
     pub filter: usize,
     pub selected: Option<PathBuf>,
@@ -175,10 +173,6 @@ pub struct Backend {
 
 fn language_pack(json: &str) -> HashMap<String, String> {
     serde_json::from_str(json).unwrap_or_default()
-}
-
-fn style_path(config: &Path) -> PathBuf {
-    config.with_file_name("ghostengine-style.txt")
 }
 
 fn console_of(extension: &str) -> String {
@@ -215,7 +209,6 @@ impl Backend {
             job: None,
             installed: nes::installed_executable_path(),
             page: Page::Home,
-            style: 1,
             tab: 0,
             filter: 0,
             selected: None,
@@ -254,17 +247,6 @@ impl Backend {
             app.message = "Aucun dossier de configuration : rien ne sera enregistré.".into();
             return app;
         };
-        let legacy_light_style = std::fs::read_to_string(style_path(&path))
-            .ok()
-            .and_then(|s| s.trim().parse::<usize>().ok())
-            == Some(2);
-        if let Some(style) = std::fs::read_to_string(style_path(&path))
-            .ok()
-            .and_then(|s| s.trim().parse::<usize>().ok())
-        {
-            // L'ancien style 2 était le doublon clair du style Console.
-            app.style = if style == 2 { 0 } else { style.min(1) };
-        }
         match preferences::load_preferences(&path) {
             Ok(Some(saved)) => {
                 app.dark = saved.dark_mode;
@@ -290,12 +272,6 @@ impl Backend {
                 app.can_save = false;
                 app.message =
                     format!("Préférences illisibles ({error}). Elles ne seront pas modifiées.");
-            }
-        }
-        if legacy_light_style {
-            app.dark = false;
-            if let Err(error) = std::fs::write(style_path(&path), "0") {
-                app.message = format!("Style non migré : {error}");
             }
         }
         app.refresh();
@@ -479,19 +455,6 @@ impl Backend {
                 self.page = page;
                 self.scroll = 0;
             }
-            Action::Style(style) => {
-                self.style = style;
-                if let Some(config) = &self.config {
-                    let target = style_path(config);
-                    let result = target
-                        .parent()
-                        .map_or(Ok(()), std::fs::create_dir_all)
-                        .and_then(|()| std::fs::write(&target, style.to_string()));
-                    if let Err(error) = result {
-                        self.message = format!("Style non enregistré : {error}");
-                    }
-                }
-            }
             Action::Tab(tab) => self.tab = tab,
             Action::Filter(filter) => {
                 self.filter = filter;
@@ -657,7 +620,6 @@ impl Backend {
                 self.accent = ACCENTS[0];
                 self.dark = true;
                 self.save();
-                self.apply(Action::Style(1));
             }
             Action::CheckUpdate => self.updates.start_check(),
             Action::DownloadUpdate => self.updates.start_download(),
