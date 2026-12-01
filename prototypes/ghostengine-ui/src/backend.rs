@@ -194,6 +194,7 @@ fn console_of(extension: &str) -> String {
 
 impl Backend {
     pub fn new(config: Option<PathBuf>) -> Self {
+        let _profile_scope = ghostengine::ProfileScope::new("backend::new", file!(), line!(), module_path!());
         let host = HostRuntime::new(HostRuntimeConfig::default())
             .expect("configuration d'hôte par défaut");
         let mut app = Self {
