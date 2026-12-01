@@ -897,30 +897,30 @@ fn record_module(version: Option<&str>) -> Result<(), String> {
 pub fn pressed_key(input: &InputState) -> Option<egui::Key> {
     use egui::Key;
     let named = [
-        (input.up_pressed, Key::ArrowUp), (input.down_pressed, Key::ArrowDown),
-        (input.left_pressed, Key::ArrowLeft), (input.right_pressed, Key::ArrowRight),
-        (input.enter_pressed, Key::Enter), (input.space_pressed, Key::Space),
-        (input.backspace_pressed, Key::Backspace), (input.delete_pressed, Key::Delete),
-        (input.insert_pressed, Key::Insert), (input.home_pressed, Key::Home), (input.end_pressed, Key::End),
-        (input.page_up_pressed, Key::PageUp), (input.page_down_pressed, Key::PageDown), (input.tab_pressed, Key::Tab),
+        (input.left_pressed, Key::ArrowLeft),
+        (input.right_pressed, Key::ArrowRight),
+        (input.enter_pressed, Key::Enter),
+        (input.space_pressed, Key::Space),
+        (input.backspace_pressed, Key::Backspace),
+        (input.delete_pressed, Key::Delete),
+        (input.home_pressed, Key::Home),
+        (input.end_pressed, Key::End),
+        (input.page_up_pressed, Key::PageUp),
+        (input.page_down_pressed, Key::PageDown),
+        (input.tab_pressed, Key::Tab),
     ];
-    if let Some((_, key)) = named.into_iter().find(|(pressed, _)| *pressed) {
-        return Some(key);
-    }
-    if let Some(number) = input.function_key {
-        return Key::from_name(&format!("F{number}"));
-    }
-    let typed = input.text_events.iter().find_map(|e| match e {
-        TextInputEvent::Insert(t) => t.chars().next(),
+    if let Some((_, key)) = named.into_iter().find(|(pressed, _)| *pressed) { return Some(key); }
+    let typed = input.text_events.iter().find_map(|event| match event {
+        TextInputEvent::Insert(text) => text.chars().next(),
         _ => None,
     });
-    let c = typed.or_else(|| input.shortcut_keys.first().copied())?;
-    Key::from_name(&c.to_ascii_uppercase().to_string()).or(match c {
-        ',' => Some(Key::Comma), '.' => Some(Key::Period), '-' => Some(Key::Minus), '=' => Some(Key::Equals),
-        '+' => Some(Key::Plus), ';' => Some(Key::Semicolon), ':' => Some(Key::Colon), '/' => Some(Key::Slash),
-        '?' => Some(Key::Questionmark), '\\' => Some(Key::Backslash), '|' => Some(Key::Pipe),
-        '[' => Some(Key::OpenBracket), ']' => Some(Key::CloseBracket), '`' => Some(Key::Backtick),
-        _ => None,
+    let character = typed.or_else(|| input.shortcut_keys.first().copied())?;
+    Key::from_name(&character.to_ascii_uppercase().to_string()).or(match character {
+        ',' => Some(Key::Comma), '.' => Some(Key::Period), '-' => Some(Key::Minus),
+        '=' => Some(Key::Equals), '+' => Some(Key::Plus), ';' => Some(Key::Semicolon),
+        ':' => Some(Key::Colon), '/' => Some(Key::Slash), '?' => Some(Key::Questionmark),
+        '\\' => Some(Key::Backslash), '|' => Some(Key::Pipe), '[' => Some(Key::OpenBracket),
+        ']' => Some(Key::CloseBracket), '`' => Some(Key::Backtick), _ => None,
     })
 }
 
