@@ -197,11 +197,24 @@ fn rgb_to_hsv(rgb: [u8; 3]) -> (f32, f32, f32) {
     let max = r.max(g).max(b);
     let min = r.min(g).min(b);
     let delta = max - min;
-    let hue = if delta <= f32::EPSILON { 0.0 }
-    else if max == r { 60.0 * ((g - b) / delta).rem_euclid(6.0) }
-    else if max == g { 60.0 * ((b - r) / delta + 2.0) }
-    else { 60.0 * ((r - g) / delta + 4.0) };
-    (hue.rem_euclid(360.0), if max <= f32::EPSILON { 0.0 } else { delta / max }, max)
+    let hue = if delta <= f32::EPSILON {
+        0.0
+    } else if max == r {
+        60.0 * ((g - b) / delta).rem_euclid(6.0)
+    } else if max == g {
+        60.0 * ((b - r) / delta + 2.0)
+    } else {
+        60.0 * ((r - g) / delta + 4.0)
+    };
+    (
+        hue.rem_euclid(360.0),
+        if max <= f32::EPSILON {
+            0.0
+        } else {
+            delta / max
+        },
+        max,
+    )
 }
 
 fn hsv_to_rgb(hue: f32, saturation: f32, value: f32) -> [u8; 3] {
@@ -211,9 +224,12 @@ fn hsv_to_rgb(hue: f32, saturation: f32, value: f32) -> [u8; 3] {
     let chroma = v * s;
     let secondary = chroma * (1.0 - (h.rem_euclid(2.0) - 1.0).abs());
     let (r, g, b) = match h as u32 {
-        0 => (chroma, secondary, 0.0), 1 => (secondary, chroma, 0.0),
-        2 => (0.0, chroma, secondary), 3 => (0.0, secondary, chroma),
-        4 => (secondary, 0.0, chroma), _ => (chroma, 0.0, secondary),
+        0 => (chroma, secondary, 0.0),
+        1 => (secondary, chroma, 0.0),
+        2 => (0.0, chroma, secondary),
+        3 => (0.0, secondary, chroma),
+        4 => (secondary, 0.0, chroma),
+        _ => (chroma, 0.0, secondary),
     };
     let m = v - chroma;
     let byte = |n: f32| ((n + m) * 255.0).round().clamp(0.0, 255.0) as u8;
@@ -314,12 +330,8 @@ impl Backend {
     }
 
     fn refresh(&mut self) {
-        let _profile_scope = ghostengine::ProfileScope::new(
-            "backend::refresh",
-            file!(),
-            line!(),
-            module_path!(),
-        );
+        let _profile_scope =
+            ghostengine::ProfileScope::new("backend::refresh", file!(), line!(), module_path!());
         self.games = self
             .controller
             .library()
@@ -450,30 +462,42 @@ impl Backend {
         self.keys.display_label(action, !self.english())
     }
 
+    /// Met à jour la couleur depuis le sélecteur HSV (coordonnées de la fenêtre UI 1600×900).
     pub fn update_accent_picker(&mut self, action: Action, x: i32, y: i32) -> bool {
         let old = self.accent;
         let (mut hue, mut saturation, mut value) = rgb_to_hsv(self.accent);
         match action {
             Action::AccentSvPicker => {
-                const X: i32 = 92; const Y: i32 = 340;
-                const W: i32 = 300; const H: i32 = 128;
+                const X: i32 = 92;
+                const Y: i32 = 340;
+                const W: i32 = 300;
+                const H: i32 = 128;
                 saturation = ((x - X) as f32 / (W - 1) as f32).clamp(0.0, 1.0);
                 value = (1.0 - (y - Y) as f32 / (H - 1) as f32).clamp(0.0, 1.0);
             }
             Action::AccentHuePicker => {
-                const X: i32 = 92; const W: i32 = 300;
+                const X: i32 = 92;
+                const W: i32 = 300;
                 hue = ((x - X) as f32 / (W - 1) as f32).clamp(0.0, 1.0) * 360.0;
             }
             _ => return false,
         }
         self.accent = hsv_to_rgb(hue, saturation, value);
         if self.accent != old {
-            self.edit = format!("#{:02X}{:02X}{:02X}", self.accent[0], self.accent[1], self.accent[2]);
+            self.edit = format!(
+                "#{:02X}{:02X}{:02X}",
+                self.accent[0], self.accent[1], self.accent[2]
+            );
             true
-        } else { false }
+        } else {
+            false
+        }
     }
 
-    pub fn commit_accent_picker(&mut self) { self.save(); }
+    /// Enregistre une seule fois à la fin du glissement, pas à chaque pixel parcouru.
+    pub fn commit_accent_picker(&mut self) {
+        self.save();
+    }
 
     fn adjust_accent_component(&mut self, component: u8, delta: i16) {
         let (mut hue, mut saturation, mut value) = rgb_to_hsv(self.accent);
@@ -483,12 +507,18 @@ impl Backend {
             2 => value = (value + f32::from(delta) / 100.0).clamp(0.0, 1.0),
             3..=5 => {
                 let index = usize::from(component - 3);
-                self.accent[index] = (i16::from(self.accent[index]) + delta).clamp(0, 255) as u8;
+                self.accent[index] =
+                    (i16::from(self.accent[index]) + delta).clamp(0, 255) as u8;
             }
             _ => return,
         }
-        if component <= 2 { self.accent = hsv_to_rgb(hue, saturation, value); }
-        self.edit = format!("#{:02X}{:02X}{:02X}", self.accent[0], self.accent[1], self.accent[2]);
+        if component <= 2 {
+            self.accent = hsv_to_rgb(hue, saturation, value);
+        }
+        self.edit = format!(
+            "#{:02X}{:02X}{:02X}",
+            self.accent[0], self.accent[1], self.accent[2]
+        );
         self.save();
     }
 
@@ -573,7 +603,9 @@ impl Backend {
                 self.typing = Typing::Hex;
             }
             Action::AccentSvPicker | Action::AccentHuePicker => {}
-            Action::AdjustAccentComponent(component, delta) => self.adjust_accent_component(component, delta),
+            Action::AdjustAccentComponent(component, delta) => {
+                self.adjust_accent_component(component, delta);
+            }
             Action::CommitAccentPicker => self.commit_accent_picker(),
             Action::SaveSettings => {
                 self.message.clear();
