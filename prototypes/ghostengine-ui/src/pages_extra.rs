@@ -1035,7 +1035,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     c.text(x + 774, top + 86, current_language, 15.0, Medium, t.fg, 250);
     c.text(
         x + 1034,
-        top + 456,
+        top + 86,
         if app.language_menu_open { "▴" } else { "▾" },
         16.0,
         Medium,
@@ -1044,7 +1044,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     );
     c.hit(x + 760, top + 60, 300, 40, Action::ToggleLanguageMenu);
     if app.language_menu_open {
-        let menu_y = top + 474;
+        let menu_y = top + 104;
         let row_height = 30;
         c.bx(x + 760, menu_y, 300, 6 * row_height as u32, 8, t.card);
         for (index, (code, name)) in language_names.iter().enumerate() {
