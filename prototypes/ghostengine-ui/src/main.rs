@@ -210,10 +210,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 || input.cut_pressed
                 || input.paste_pressed
                 || input.escape_down
-                || input.up_pressed
-                || input.down_pressed
-                || input.insert_pressed
-                || input.function_key.is_some()
                 || (app.capture.is_some()
                     && (input.control_down
                         || input.alt_down
