@@ -189,7 +189,6 @@ fn console_of(extension: &str) -> String {
     }
 }
 
-
 fn rgb_to_hsv(rgb: [u8; 3]) -> (f32, f32, f32) {
     let r = f32::from(rgb[0]) / 255.0;
     let g = f32::from(rgb[1]) / 255.0;
@@ -507,8 +506,7 @@ impl Backend {
             2 => value = (value + f32::from(delta) / 100.0).clamp(0.0, 1.0),
             3..=5 => {
                 let index = usize::from(component - 3);
-                self.accent[index] =
-                    (i16::from(self.accent[index]) + delta).clamp(0, 255) as u8;
+                self.accent[index] = (i16::from(self.accent[index]) + delta).clamp(0, 255) as u8;
             }
             _ => return,
         }
