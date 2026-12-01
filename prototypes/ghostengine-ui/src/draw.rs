@@ -225,10 +225,8 @@ impl Canvas {
     /// pour la combinaison de thème/couleur courante.
     pub fn accent_background_cached(&mut self, dark: bool, accent: [u8; 3]) {
         let [r, g, b] = accent;
-        let key = ((r as usize) << 17)
-            | ((g as usize) << 9)
-            | ((b as usize) << 1)
-            | usize::from(dark);
+        let key =
+            ((r as usize) << 17) | ((g as usize) << 9) | ((b as usize) << 1) | usize::from(dark);
         if let Some(pixels) = self.background_cache.get(&(key, dark)) {
             let _ = self.fb.copy_pixels_from(pixels);
             return;
@@ -246,8 +244,14 @@ impl Canvas {
         let top = Color::rgba(r, g, b, if dark { 42 } else { 30 });
         let transparent = Color::rgba(r, g, b, 0);
         if let Ok(gradient) = Gradient::new(vec![
-            GradientStop { position: 0.0, color: top },
-            GradientStop { position: 1.0, color: transparent },
+            GradientStop {
+                position: 0.0,
+                color: top,
+            },
+            GradientStop {
+                position: 1.0,
+                color: transparent,
+            },
         ]) {
             fill_rect_linear_gradient_parallel(
                 &mut self.fb,
@@ -261,8 +265,14 @@ impl Canvas {
         let glow = |fb: &mut Framebuffer, cx: i32, cy: i32, radius: f32, alpha: u8| {
             let color = Color::rgba(r, g, b, alpha);
             if let Ok(gradient) = Gradient::new(vec![
-                GradientStop { position: 0.0, color },
-                GradientStop { position: 1.0, color: Color::rgba(r, g, b, 0) },
+                GradientStop {
+                    position: 0.0,
+                    color,
+                },
+                GradientStop {
+                    position: 1.0,
+                    color: Color::rgba(r, g, b, 0),
+                },
             ]) {
                 fill_rect_radial_gradient_parallel(
                     fb,
@@ -273,8 +283,20 @@ impl Canvas {
                 );
             }
         };
-        glow(&mut self.fb, W as i32 / 3, 0, 640.0, if dark { 40 } else { 26 });
-        glow(&mut self.fb, W as i32 - 120, 60, 420.0, if dark { 18 } else { 12 });
+        glow(
+            &mut self.fb,
+            W as i32 / 3,
+            0,
+            640.0,
+            if dark { 40 } else { 26 },
+        );
+        glow(
+            &mut self.fb,
+            W as i32 - 120,
+            60,
+            420.0,
+            if dark { 18 } else { 12 },
+        );
 
         self.background_cache
             .insert((key, dark), self.fb.pixels().to_vec());
