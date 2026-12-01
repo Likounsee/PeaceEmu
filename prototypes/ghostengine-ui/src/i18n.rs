@@ -1,5 +1,8 @@
 //! Anglais : traduction des textes fixes de l'interface (le français est la source).
 
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
 const TABLE: &[(&str, &str)] = &[
     ("Module NES installé.", "NES module installed."), ("Module NES désinstallé.", "NES module uninstalled."),
     ("Aucun dossier de configuration : rien ne sera enregistré.", "No configuration folder: nothing will be saved."),
@@ -56,10 +59,9 @@ pub fn translate(english: bool, text: &str) -> &str {
     if !english {
         return text;
     }
-    TABLE
-        .iter()
-        .find(|(fr, _)| *fr == text)
-        .map_or(text, |(_, en)| *en)
+    static TRANSLATIONS: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
+    let translations = TRANSLATIONS.get_or_init(|| TABLE.iter().copied().collect());
+    translations.get(text).copied().unwrap_or(text)
 }
 
 /// Messages composés : seul le début est traduit, le détail technique reste tel quel.
