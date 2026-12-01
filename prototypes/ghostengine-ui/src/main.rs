@@ -85,6 +85,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             let _ = canvas_tx.send(Ok(canvas));
         })?;
+    let profiling = std::env::var_os("PEACEEMU_PROFILE_UI").is_some();
+    if profiling {
+        ghostengine::Profiler::start();
+    }
     let mut canvas: Option<Canvas> = None;
     let mut app: Option<Backend> = None;
     let mut splash_rendered = false;
@@ -92,7 +96,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // GhostEngine expose actuellement le titre, les dimensions et le redimensionnement.
     // Le plein écran et l'icône attendent une extension de son API native.
     let window = HostWindowConfig::new("PeaceEmu", W, H);
-    NativeWindowSurface::run_with_config_control(window, move |out, events, clipboard| {
+    let run_result = NativeWindowSurface::run_with_config_control(window, move |out, events, clipboard| {
         if canvas.is_none() {
             match canvas_rx.try_recv() {
                 Ok(Ok(ready_canvas)) => canvas = Some(ready_canvas),
@@ -277,7 +281,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             HostRunControl::Wait
         } else {
             HostRunControl::WaitWithoutPresent
-        }
-    })?;
+        };
+        ghostengine::Profiler::report_live_if_due();
+        control
+    });
+    if profiling {
+        ghostengine::Profiler::finish();
+    }
+    run_result?;
     Ok(())
 }
