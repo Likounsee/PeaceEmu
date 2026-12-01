@@ -357,10 +357,7 @@ impl Canvas {
                 fill_rect_radial_gradient_parallel(
                     fb,
                     Rect::new(0, 0, screen_w, screen_h),
-                    Vector::new(
-                        cx as f32 * self.scale_x,
-                        cy as f32 * self.scale_y,
-                    ),
+                    Vector::new(cx as f32 * self.scale_x, cy as f32 * self.scale_y),
                     radius * self.scale,
                     &gradient,
                 );
@@ -408,13 +405,7 @@ impl Canvas {
             if let Some(Some(texture)) = self.covers.get(path) {
                 let area = self.scaled_rect(x, y, w, h);
                 let clip = Rect::new(0, 0, self.fb.width(), self.fb.height());
-                draw_texture_clipped(
-                    &mut self.fb,
-                    texture,
-                    area,
-                    TextureFilter::Bilinear,
-                    clip,
-                );
+                draw_texture_clipped(&mut self.fb, texture, area, TextureFilter::Bilinear, clip);
                 return;
             }
             if !self.covers.contains_key(path) {
