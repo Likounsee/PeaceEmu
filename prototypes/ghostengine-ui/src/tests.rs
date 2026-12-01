@@ -51,26 +51,23 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
     assert!(pages::NAV.iter().any(|(page, _)| *page == Page::Library));
     assert!(pages::NAV.iter().any(|(page, _)| *page == Page::Sessions));
 
-    // tous les écrans, tous les styles, avec et sans défilement
+    // tous les écrans et réglages dans l'unique disposition Console de salon
     let mut canvas = Canvas::new().unwrap();
-    for style in 0..3 {
-        app.style = style;
-        for (page, tab) in [
-            (Page::Home, 0),
-            (Page::Library, 0),
-            (Page::Sessions, 0),
-            (Page::Systems, 0),
-            (Page::Settings, 0),
-            (Page::Settings, 1),
-            (Page::Settings, 2),
-            (Page::Settings, 3),
-        ] {
-            app.page = page;
-            app.tab = tab;
-            pages::render(&mut canvas, &mut app);
-            assert!(!canvas.hits.is_empty());
-            shot(&canvas, &format!("{style}-{page:?}-{tab}"));
-        }
+    for (page, tab) in [
+        (Page::Home, 0),
+        (Page::Library, 0),
+        (Page::Sessions, 0),
+        (Page::Systems, 0),
+        (Page::Settings, 0),
+        (Page::Settings, 1),
+        (Page::Settings, 2),
+        (Page::Settings, 3),
+    ] {
+        app.page = page;
+        app.tab = tab;
+        pages::render(&mut canvas, &mut app);
+        assert!(!canvas.hits.is_empty());
+        shot(&canvas, &format!("{page:?}-{tab}"));
     }
     app.page = Page::Library;
     app.apply(Action::Scroll(1));
@@ -95,7 +92,6 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
             .language,
         "en"
     );
-    app.style = 1;
     for (page, tab) in [
         (Page::Library, 0),
         (Page::Settings, 0),
