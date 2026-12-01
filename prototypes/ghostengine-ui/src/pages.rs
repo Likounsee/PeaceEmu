@@ -15,10 +15,9 @@ pub fn l<'a>(app: &Backend, fr: &'a str, en: &'a str) -> &'a str {
 }
 
 pub const STYLES: [&str; 2] = ["Console de salon", "Launcher de bureau"];
-const NAV: [(Page, &str); 6] = [
+const NAV: [(Page, &str); 5] = [
     (Page::Home, "Accueil"),
     (Page::Library, "Bibliothèque"),
-    (Page::Game, "Jeu"),
     (Page::Sessions, "Sessions"),
     (Page::Systems, "Systèmes"),
     (Page::Settings, "Paramètres"),
@@ -339,24 +338,6 @@ fn library(c: &mut Canvas, app: &mut Backend, t: Theme) {
     detail_panel(c, app, t);
 }
 
-fn game_page(c: &mut Canvas, app: &Backend, t: Theme) {
-    header(
-        c,
-        t,
-        "Jeu",
-        "L'image du jeu s'affiche dans la fenêtre du module NES.",
-    );
-    button(
-        c,
-        t,
-        (t.x + t.w as i32 - 220, t.y + 14, 220),
-        "Gérer les sessions",
-        false,
-        Some(Action::Go(Page::Sessions)),
-    );
-    session_list(c, app, t);
-}
-
 fn sessions(c: &mut Canvas, app: &Backend, t: Theme) {
     header(
         c,
@@ -599,7 +580,6 @@ pub fn render(c: &mut Canvas, app: &mut Backend) {
     match app.page {
         Page::Home => home(c, app, t),
         Page::Library => library(c, app, t),
-        Page::Game => game_page(c, app, t),
         Page::Sessions => sessions(c, app, t),
         Page::Systems => systems(c, app, t),
         Page::Settings => settings(c, app, t),
