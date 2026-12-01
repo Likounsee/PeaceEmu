@@ -255,12 +255,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     eprintln!("Failed to refresh UI presentation texture: {error}");
                 }
             }
+            if ow != W || oh != H {
+                out.clear(Color::BLACK);
+            }
+            // Le framebuffer natif conserve son contenu entre deux callbacks.
+            // Ne pas recopier 5,76 Mo à chaque événement souris ou tick sans changement.
+            canvas.present(out, Rect::new(dx, dy, dw, dh));
             dirty = false;
         }
-        if ow != W || oh != H {
-            out.clear(Color::BLACK);
-        }
-        canvas.present(out, Rect::new(dx, dy, dw, dh));
         if app.busy() || canvas.has_pending_covers() {
             // Le backend doit continuer à sonder les tâches et sessions, mais
             // 20 images/s suffisent à actualiser leur état sans saturer le CPU.
