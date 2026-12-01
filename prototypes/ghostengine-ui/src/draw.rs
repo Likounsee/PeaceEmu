@@ -90,10 +90,25 @@ impl Canvas {
         let text = crate::i18n::translate(self.english, text);
         let mut shown: String = text.chars().take(300).collect();
         if self.width(&shown, size, weight) > max as f32 {
-            while !shown.is_empty() && self.width(&format!("{shown}…"), size, weight) > max as f32
-            {
-                shown.pop();
+            // La recherche dichotomique évite de remesurer jusqu'à 300 préfixes
+            // pour chaque libellé tronqué pendant le rendu d'une page.
+            let boundaries: Vec<usize> = shown
+                .char_indices()
+                .map(|(index, _)| index)
+                .chain(std::iter::once(shown.len()))
+                .collect();
+            let mut low = 0usize;
+            let mut high = boundaries.len().saturating_sub(1);
+            while low < high {
+                let middle = low + (high - low + 1) / 2;
+                let candidate = format!("{}…", &shown[..boundaries[middle]]);
+                if self.width(&candidate, size, weight) <= max as f32 {
+                    low = middle;
+                } else {
+                    high = middle - 1;
+                }
             }
+            shown.truncate(boundaries[low]);
             shown.push('…');
         }
         draw_text(
@@ -182,17 +197,22 @@ impl Canvas {
             w,
         );
     }
-    /// Refresh the presentation texture only after a new UI render.
-    /// Avoids allocating and copying the full 1600x900 framebuffer on every native callback.
+    /// Prépare la texture uniquement pour les fenêtres redimensionnées.
+    /// À la taille native, la présentation copie directement le framebuffer.
     pub fn sync_present_texture(&mut self) -> Result<(), TextureError> {
-        self.present_texture = Some(Texture::new(W, H, self.fb.pixels().to_vec())?);
+        self.present_texture = Some(Texture::try_from_pixels(W, H, self.fb.pixels())?);
         Ok(())
     }
 
     pub fn present(&self, out: &mut Framebuffer, destination: Rect) {
+        if out.width() == W && out.height() == H {
+            // Chemin courant sans texture intermédiaire, allocation ni filtrage.
+            let _ = out.copy_pixels_from(self.fb.pixels());
+            return;
+        }
         if let Some(texture) = &self.present_texture {
             let clip = Rect::new(0, 0, out.width(), out.height());
-            draw_texture_clipped(out, texture, destination, TextureFilter::Bilinear, clip);
+            draw_texture_clipped(out, texture, destination, TextureFilter::Nearest, clip);
         }
     }
 
