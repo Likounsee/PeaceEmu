@@ -322,7 +322,7 @@ fn settings(c: &mut Canvas, app: &mut Backend, t: Theme) {
         );
     }
     let top = y + 160;
-    c.bx(x, top, w, 520, 18, t.card);
+    c.bx(x, top, w, 540, 18, t.card);
     match app.tab {
         0 => appearance_tab(c, app, t, x, top),
         1 => {
