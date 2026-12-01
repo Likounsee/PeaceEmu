@@ -128,12 +128,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     eprintln!("PeaceEmu framebuffer resize failed: {error}");
                     return HostRunControl::Exit;
                 }
-                let scale = (ow as f32 / W as f32).min(oh as f32 / H as f32);
-                let (dw, dh) = (
-                    ((W as f32 * scale) as u32).max(1),
-                    ((H as f32 * scale) as u32).max(1),
-                );
-                let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
+
                 if !splash_rendered {
                     canvas.fb.clear(Color::rgb(15, 18, 23));
                     let title = "Démarrage de PeaceEmu…";
@@ -148,7 +143,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         W,
                     );
                     splash_rendered = true;
-                    canvas.present(out, Rect::new(dx, dy, dw, dh));
+                    canvas.present(out, Rect::new(0, 0, ow, oh));
                     return HostRunControl::RedrawAfter(Duration::from_millis(16));
                 }
 
@@ -190,12 +185,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return HostRunControl::Exit;
             }
             dirty |= resized;
-            let k = (ow as f32 / W as f32).min(oh as f32 / H as f32);
-            let (dw, dh) = (
-                ((W as f32 * k) as u32).max(1),
-                ((H as f32 * k) as u32).max(1),
-            );
-            let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
             for input in inputs {
                 // Le host envoie aussi un InputState après un simple mouvement de
                 // souris. Sans hover UI, cela ne change rien à l'écran : ne pas
@@ -235,8 +224,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 if clicked {
                     if let Some(p) = input.mouse_position {
-                        let x = ((p.x as f32 - dx as f32) / k) as i32;
-                        let y = ((p.y as f32 - dy as f32) / k) as i32;
+                        let x = canvas.to_logical(p.x, p.y).0;
+                        let y = canvas.to_logical(p.x, p.y).1;
                         if let Some(action) = canvas.hit_at(x, y) {
                             app.apply(action);
                             if matches!(action, Action::AccentSvPicker | Action::AccentHuePicker) {
@@ -249,16 +238,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 if input.left_mouse_down {
                     if let (Some(action), Some(p)) = (accent_drag, input.mouse_position) {
-                        let x = ((p.x as f32 - dx as f32) / k) as i32;
-                        let y = ((p.y as f32 - dy as f32) / k) as i32;
+                        let x = canvas.to_logical(p.x, p.y).0;
+                        let y = canvas.to_logical(p.x, p.y).1;
                         dirty |= app.update_accent_picker(action, x, y);
                     }
                 }
                 if input.left_mouse_released {
                     if let Some(action) = accent_drag.take() {
                         if let Some(p) = input.mouse_position {
-                            let x = ((p.x as f32 - dx as f32) / k) as i32;
-                            let y = ((p.y as f32 - dy as f32) / k) as i32;
+                            let x = canvas.to_logical(p.x, p.y).0;
+                            let y = canvas.to_logical(p.x, p.y).1;
                             let _ = app.update_accent_picker(action, x, y);
                         }
                         app.apply(Action::CommitAccentPicker);
