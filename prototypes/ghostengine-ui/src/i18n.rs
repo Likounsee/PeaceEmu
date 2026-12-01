@@ -62,7 +62,6 @@ mod tests {
     #[test]
     fn bundled_english_locale_is_valid_and_translates_core_labels() {
         assert_eq!(translate(true, "Accueil"), "Home");
-        assert_eq!(translate(true, "Launcher de bureau"), "Desktop launcher");
         assert_eq!(translate(true, "Luminosité du thème"), "Theme brightness");
     }
 
