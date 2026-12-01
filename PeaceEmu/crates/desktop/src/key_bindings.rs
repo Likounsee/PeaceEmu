@@ -667,13 +667,7 @@ fn windows_virtual_key(key: Key) -> i32 {
         Key::F26 => 0x12, // VK_MENU (Alt)
         Key::F27 => 0x10, // VK_SHIFT
         Key::F28 => 0x5B, // VK_LWIN
-        Key::F29
-        | Key::F30
-        | Key::F31
-        | Key::F32
-        | Key::F33
-        | Key::F34
-        | Key::F35 => 0,
+        Key::F29 | Key::F30 | Key::F31 | Key::F32 | Key::F33 | Key::F34 | Key::F35 => 0,
     }
 }
 
@@ -717,10 +711,7 @@ mod tests {
         let bindings = KeyBindings { keys: DEFAULTS };
         assert_eq!(bindings.control(Key::ArrowUp), Some(InputControl::Up));
         assert_eq!(bindings.control(Key::Z), Some(InputControl::Action1));
-        assert_eq!(
-            bindings.control(Key::Space),
-            Some(InputControl::Select)
-        );
+        assert_eq!(bindings.control(Key::Space), Some(InputControl::Select));
     }
 
     #[test]
@@ -754,10 +745,7 @@ mod tests {
     fn duplicate_key_is_swapped_by_assign_or_swap() {
         let mut bindings = KeyBindings { keys: DEFAULTS };
         assert_eq!(bindings.assign_or_swap(4, Key::ArrowUp), Ok(Some(0)));
-        assert_eq!(
-            bindings.control(Key::ArrowUp),
-            Some(InputControl::Action1)
-        );
+        assert_eq!(bindings.control(Key::ArrowUp), Some(InputControl::Action1));
         assert_eq!(bindings.control(Key::Z), Some(InputControl::Up));
     }
 
@@ -804,10 +792,7 @@ mod tests {
         nes.save(Some(&config), "nes").unwrap();
         let loaded_nes = KeyBindings::load(Some(&config), "nes");
         let loaded_gb = KeyBindings::load(Some(&config), "game-boy");
-        assert_eq!(
-            loaded_nes.control(Key::Q),
-            Some(InputControl::Action1)
-        );
+        assert_eq!(loaded_nes.control(Key::Q), Some(InputControl::Action1));
         assert_eq!(loaded_gb.control(Key::Z), Some(InputControl::Action1));
         std::fs::remove_dir_all(root).unwrap();
     }

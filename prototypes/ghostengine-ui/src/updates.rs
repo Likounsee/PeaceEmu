@@ -25,48 +25,85 @@ impl Updates {
     }
 
     pub fn available(&self) -> Option<&str> {
-        self.manifest.as_ref().map(|m| m.version.as_str())
+        self.manifest
+            .as_ref()
+            .map(|m| m.version.as_str())
             .filter(|v| update::is_newer_version(v, env!("CARGO_PKG_VERSION")))
     }
 
     pub fn start_check(&mut self) {
-        if self.busy() { return; }
+        if self.busy() {
+            return;
+        }
         let (sender, receiver) = mpsc::channel();
-        std::thread::spawn(move || { let _ = sender.send(update::fetch_manifest()); });
+        std::thread::spawn(move || {
+            let _ = sender.send(update::fetch_manifest());
+        });
         self.check = Some(receiver);
-        self.set("Vérification de la version officielle…", "Checking the official version…");
+        self.set(
+            "Vérification de la version officielle…",
+            "Checking the official version…",
+        );
     }
 
     pub fn start_download(&mut self) {
-        if self.busy() || self.available().is_none() { return; }
-        let Some(manifest) = &self.manifest else { return };
+        if self.busy() || self.available().is_none() {
+            return;
+        }
+        let Some(manifest) = &self.manifest else {
+            return;
+        };
         let Some(download) = manifest.download_for_current_platform().cloned() else {
-            self.set("Aucun téléchargement pour cette plateforme.", "No download for this platform.");
+            self.set(
+                "Aucun téléchargement pour cette plateforme.",
+                "No download for this platform.",
+            );
             return;
         };
         let version = manifest.version.clone();
         let (sender, receiver) = mpsc::channel();
-        std::thread::spawn(move || { let _ = sender.send(update::download_and_verify(&download, &version)); });
+        std::thread::spawn(move || {
+            let _ = sender.send(update::download_and_verify(&download, &version));
+        });
         self.download = Some(receiver);
-        self.set("Téléchargement et vérification…", "Downloading and verifying…");
+        self.set(
+            "Téléchargement et vérification…",
+            "Downloading and verifying…",
+        );
     }
 
     /// Vrai si l'installateur est lancé : l'application doit alors se fermer.
     pub fn install(&mut self) -> bool {
-        let (Some(path), Some(download)) = (self.staged.clone(), self.manifest.as_ref().and_then(|m| m.download_for_current_platform()).cloned()) else {
+        let (Some(path), Some(download)) = (
+            self.staged.clone(),
+            self.manifest
+                .as_ref()
+                .and_then(|m| m.download_for_current_platform())
+                .cloned(),
+        ) else {
             return false;
         };
         #[cfg(target_os = "windows")]
         {
-            match update::launch_verified_windows_installer(&path, download.size_bytes, &download.sha256) {
+            match update::launch_verified_windows_installer(
+                &path,
+                download.size_bytes,
+                &download.sha256,
+            ) {
                 Ok(()) => return true,
-                Err(e) => self.set(format!("Installation impossible : {e}"), format!("Could not install: {e}")),
+                Err(e) => self.set(
+                    format!("Installation impossible : {e}"),
+                    format!("Could not install: {e}"),
+                ),
             }
         }
         #[cfg(not(target_os = "windows"))]
         {
             let _ = (path, download);
-            self.set("Installation automatique disponible sous Windows uniquement.", "Automatic installation is Windows only.");
+            self.set(
+                "Installation automatique disponible sous Windows uniquement.",
+                "Automatic installation is Windows only.",
+            );
         }
         false
     }
@@ -90,12 +127,18 @@ impl Updates {
                         if self.available().is_some() {
                             // fenêtre de mise à jour : Windows seulement, comme l'application actuelle
                             self.prompt = cfg!(windows);
-                            self.set(format!("PeaceEmu {version} est disponible."), format!("PeaceEmu {version} is available."));
+                            self.set(
+                                format!("PeaceEmu {version} est disponible."),
+                                format!("PeaceEmu {version} is available."),
+                            );
                         } else {
                             self.set("PeaceEmu est à jour.", "PeaceEmu is up to date.");
                         }
                     }
-                    Err(e) => self.set(format!("Échec de la vérification : {e}"), format!("Update check failed: {e}")),
+                    Err(e) => self.set(
+                        format!("Échec de la vérification : {e}"),
+                        format!("Update check failed: {e}"),
+                    ),
                 }
             }
         }
@@ -109,8 +152,17 @@ impl Updates {
                 self.download = None;
                 changed = true;
                 match result {
-                    Ok(path) => { self.staged = Some(path); self.set("Mise à jour vérifiée, prête à installer.", "Update verified and ready to install."); }
-                    Err(e) => self.set(format!("Échec du téléchargement : {e}"), format!("Download failed: {e}")),
+                    Ok(path) => {
+                        self.staged = Some(path);
+                        self.set(
+                            "Mise à jour vérifiée, prête à installer.",
+                            "Update verified and ready to install.",
+                        );
+                    }
+                    Err(e) => self.set(
+                        format!("Échec du téléchargement : {e}"),
+                        format!("Download failed: {e}"),
+                    ),
                 }
             }
         }

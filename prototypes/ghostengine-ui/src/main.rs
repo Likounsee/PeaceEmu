@@ -25,14 +25,14 @@ mod validation_history;
 mod backend;
 mod draw;
 mod i18n;
-#[allow(dead_code)]
-#[path = "../../../PeaceEmu/crates/desktop/src/update.rs"]
-mod update;
-mod updates;
 mod pages;
 mod pages_extra;
 #[cfg(test)]
 mod tests;
+#[allow(dead_code)]
+#[path = "../../../PeaceEmu/crates/desktop/src/update.rs"]
+mod update;
+mod updates;
 
 use backend::{Action, Backend};
 use draw::{Canvas, H, W};
@@ -94,7 +94,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let (ow, oh) = (out.width().max(1), out.height().max(1));
         let k = (ow as f32 / W as f32).min(oh as f32 / H as f32);
-        let (dw, dh) = (((W as f32 * k) as u32).max(1), ((H as f32 * k) as u32).max(1));
+        let (dw, dh) = (
+            ((W as f32 * k) as u32).max(1),
+            ((H as f32 * k) as u32).max(1),
+        );
         let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
         for input in inputs {
             dirty = true;
@@ -116,8 +119,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         if let Some(text) = app.copy_request.take() {
             match clipboard.resolve(&ClipboardAction::Copy(text)) {
-                Ok(_) => app.say("Diagnostic copié dans le presse-papiers.", "Diagnostics copied to clipboard."),
-                Err(error) => app.say(format!("Copie impossible : {error}"), format!("Could not copy: {error}")),
+                Ok(_) => app.say(
+                    "Diagnostic copié dans le presse-papiers.",
+                    "Diagnostics copied to clipboard.",
+                ),
+                Err(error) => app.say(
+                    format!("Copie impossible : {error}"),
+                    format!("Could not copy: {error}"),
+                ),
             }
             dirty = true;
         }
