@@ -14,7 +14,6 @@ pub fn l<'a>(app: &Backend, fr: &'a str, en: &'a str) -> &'a str {
     }
 }
 
-pub const STYLES: [&str; 2] = ["Console de salon", "Launcher de bureau"];
 const NAV: [(Page, &str); 5] = [
     (Page::Home, "Accueil"),
     (Page::Library, "Bibliothèque"),
@@ -41,8 +40,8 @@ fn theme(app: &Backend) -> Theme {
     let acc = Color::rgb(r, g, b);
     let light = u32::from(r) * 3 + u32::from(g) * 6 + u32::from(b) > 1300;
     let onacc = if light { rgb(0x06150f) } else { rgb(0xffffff) };
-    match app.style {
-        0 if app.dark => Theme {
+    if app.dark {
+        Theme {
             card: rgba(0xffffff, 20),
             inner: rgba(0xffffff, 26),
             fg: rgb(0xffffff),
@@ -52,8 +51,9 @@ fn theme(app: &Backend) -> Theme {
             x: 64,
             w: 1472,
             y: 118,
-        },
-        0 => Theme {
+        }
+    } else {
+        Theme {
             card: rgb(0xffffff),
             inner: rgb(0xe4ece8),
             fg: rgb(0x10241f),
@@ -63,29 +63,7 @@ fn theme(app: &Backend) -> Theme {
             x: 64,
             w: 1472,
             y: 118,
-        },
-        _ if app.dark => Theme {
-            card: rgb(0x171d25),
-            inner: rgb(0x232c37),
-            fg: rgb(0xf2f5f7),
-            dim: rgb(0x8d99a8),
-            acc,
-            onacc,
-            x: 64,
-            w: 1472,
-            y: 118,
-        },
-        _ => Theme {
-            card: rgb(0xffffff),
-            inner: rgb(0xe7edf1),
-            fg: rgb(0x17212b),
-            dim: rgb(0x657482),
-            acc,
-            onacc,
-            x: 64,
-            w: 1472,
-            y: 118,
-        },
+        }
     }
 }
 
@@ -154,59 +132,23 @@ pub fn rows(
 }
 
 fn shell(c: &mut Canvas, app: &Backend, t: Theme) {
-    match (app.style, app.dark) {
-        (0, true) => c.gradient_cached((0, true), 0x0e3a4a, 0x05090f),
-        (0, false) => c.gradient_cached((0, false), 0xe7f0ed, 0xf4f7f5),
-        (_, true) => {
-            c.fb.clear(rgb(0x0f1217));
-            c.bx(0, 0, 248, H, 0, rgb(0x151a21));
-        }
-        (_, false) => {
-            c.fb.clear(rgb(0xf4f6f8));
-            c.bx(0, 0, 248, H, 0, rgb(0xe7edf1));
-        }
-    }
+    c.gradient_cached(
+        (0, app.dark),
+        if app.dark { 0x0e3a4a } else { 0xe7f0ed },
+        if app.dark { 0x05090f } else { 0xf4f7f5 },
+    );
     c.logo(24, 28, 48);
     c.text(84, 60, "PeaceEmu", 24.0, Bold, t.fg, 160);
     for (i, (page, label)) in NAV.iter().enumerate() {
         let on = app.page == *page;
-        if app.style == 1 {
-            let y = 104 + i as i32 * 48;
-            if on {
-                c.bx(12, y, 224, 42, 10, t.inner);
-                c.bx(12, y + 10, 4, 22, 2, t.acc);
-            }
-            c.text(
-                36,
-                y + 27,
-                label,
-                17.0,
-                if on { Bold } else { Medium },
-                if on { t.fg } else { t.dim },
-                190,
-            );
-            c.hit(12, y, 224, 42, Action::Go(*page));
-        } else {
-            button(
-                c,
-                t,
-                (330 + i as i32 * 202, 34, 190),
-                label,
-                on,
-                Some(Action::Go(*page)),
-            );
-        }
-    }
-    if app.style == 1 {
-        c.text(28, 430, "CONSOLES", 12.0, Bold, t.dim, 190);
-        for (i, console) in app.consoles().iter().enumerate().take(6) {
-            let y = 446 + i as i32 * 42;
-            if app.filter == i && app.page == Page::Library {
-                c.bx(12, y, 224, 38, 10, t.inner);
-            }
-            c.text(28, y + 25, console, 16.0, Medium, t.fg, 190);
-            c.hit(12, y, 224, 38, Action::Filter(i));
-        }
+        button(
+            c,
+            t,
+            (330 + i as i32 * 202, 34, 190),
+            label,
+            on,
+            Some(Action::Go(*page)),
+        );
     }
 }
 
