@@ -1,0 +1,33 @@
+name: Format GhostEngine frontend sources
+
+on:
+  push:
+    branches:
+      - migration/ghostengine-frontend
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Format Rust sources
+        run: cargo fmt --manifest-path PeaceEmu/crates/desktop/Cargo.toml
+      - name: Package formatted sources
+        run: |
+          mkdir -p /tmp/peaceemu-rustfmt/prototypes/ghostengine-ui/src
+          mkdir -p /tmp/peaceemu-rustfmt/PeaceEmu/crates/desktop/src
+          cp prototypes/ghostengine-ui/src/*.rs /tmp/peaceemu-rustfmt/prototypes/ghostengine-ui/src/
+          cp PeaceEmu/crates/desktop/src/key_bindings.rs /tmp/peaceemu-rustfmt/PeaceEmu/crates/desktop/src/
+          cd /tmp/peaceemu-rustfmt
+          zip -qr "$GITHUB_WORKSPACE/formatted-rust-sources.zip" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formatted-rust-sources
+          path: formatted-rust-sources.zip
+          if-no-files-found: error
