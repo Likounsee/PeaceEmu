@@ -136,15 +136,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         if dirty {
             pages::render(&mut canvas, &mut app);
-            if let Err(error) = canvas.sync_present_texture() {
-                eprintln!("Failed to refresh UI presentation texture: {error}");
+            // La plupart des fenêtres utilisent la résolution native du canvas :
+            // ne pas créer de seconde copie de 5,76 Mo dans ce cas.
+            if ow != W || oh != H {
+                if let Err(error) = canvas.sync_present_texture() {
+                    eprintln!("Failed to refresh UI presentation texture: {error}");
+                }
             }
             dirty = false;
         }
-        out.clear(Color::BLACK);
+        if ow != W || oh != H {
+            out.clear(Color::BLACK);
+        }
         canvas.present(out, Rect::new(dx, dy, dw, dh));
         if app.busy() {
-            HostRunControl::RedrawAfter(Duration::from_millis(16))
+            // Le backend doit continuer à sonder les tâches et sessions, mais
+            // 20 images/s suffisent à actualiser leur état sans saturer le CPU.
+            HostRunControl::RedrawAfter(Duration::from_millis(50))
         } else {
             HostRunControl::Wait
         }
