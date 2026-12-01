@@ -1012,7 +1012,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         Some(Action::Dark(true)),
     );
 
-    c.text(x + 28, top + 408, "Langue de l’application", 17.0, Medium, t.fg, 300);
+    c.text(x + 760, top + 38, "Langue de l’application", 17.0, Medium, t.fg, 300);
     let language_names = [
         ("fr", "Français"),
         ("en", "English"),
@@ -1031,10 +1031,10 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         .iter()
         .find(|(code, _)| *code == app.language)
         .map_or("Français", |(_, name)| *name);
-    c.bx(x + 28, top + 430, 300, 40, 8, t.inner);
-    c.text(x + 42, top + 456, current_language, 15.0, Medium, t.fg, 250);
+    c.bx(x + 760, top + 60, 300, 40, 8, t.inner);
+    c.text(x + 774, top + 86, current_language, 15.0, Medium, t.fg, 250);
     c.text(
-        x + 302,
+        x + 1034,
         top + 456,
         if app.language_menu_open { "▴" } else { "▾" },
         16.0,
@@ -1042,15 +1042,15 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         t.dim,
         20,
     );
-    c.hit(x + 28, top + 430, 300, 40, Action::ToggleLanguageMenu);
+    c.hit(x + 760, top + 60, 300, 40, Action::ToggleLanguageMenu);
     if app.language_menu_open {
         let menu_y = top + 474;
         let row_height = 30;
-        c.bx(x + 28, menu_y, 300, 6 * row_height as u32, 8, t.card);
+        c.bx(x + 760, menu_y, 300, 6 * row_height as u32, 8, t.card);
         for (index, (code, name)) in language_names.iter().enumerate() {
             let column = index / 6;
             let row = index % 6;
-            let item_x = x + 32 + column as i32 * 146;
+            let item_x = x + 764 + column as i32 * 146;
             let row_y = menu_y + row as i32 * row_height;
             let selected = app.language == *code;
             if selected {
