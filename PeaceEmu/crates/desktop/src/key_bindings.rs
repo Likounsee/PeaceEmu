@@ -4,112 +4,112 @@ use emulation_core::core_io::InputControl;
 use std::{fs, path::Path};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) struct Key(&'static str);
-#[allow(non_upper_case_globals)]
+pub(crate) enum Key {
+    ArrowUp,
+    ArrowDown,
+    ArrowLeft,
+    ArrowRight,
+    Escape,
+    Tab,
+    Backspace,
+    Enter,
+    Space,
+    Insert,
+    Delete,
+    Home,
+    End,
+    PageUp,
+    PageDown,
+    Copy,
+    Cut,
+    Paste,
+    Colon,
+    Semicolon,
+    Comma,
+    Minus,
+    Period,
+    Plus,
+    Equals,
+    Slash,
+    Questionmark,
+    Backslash,
+    Pipe,
+    OpenBracket,
+    CloseBracket,
+    Backtick,
+    Num0,
+    Num1,
+    Num2,
+    Num3,
+    Num4,
+    Num5,
+    Num6,
+    Num7,
+    Num8,
+    Num9,
+    A,
+    B,
+    C,
+    D,
+    E,
+    F,
+    G,
+    H,
+    I,
+    J,
+    K,
+    L,
+    M,
+    N,
+    O,
+    P,
+    Q,
+    R,
+    S,
+    T,
+    U,
+    V,
+    W,
+    X,
+    Y,
+    Z,
+    F1,
+    F2,
+    F3,
+    F4,
+    F5,
+    F6,
+    F7,
+    F8,
+    F9,
+    F10,
+    F11,
+    F12,
+    F13,
+    F14,
+    F15,
+    F16,
+    F17,
+    F18,
+    F19,
+    F20,
+    F21,
+    F22,
+    F23,
+    F24,
+    F25,
+    F26,
+    F27,
+    F28,
+    F29,
+    F30,
+    F31,
+    F32,
+    F33,
+    F34,
+    F35,
+}
 impl Key {
-    pub const ArrowUp: Self = Self("ArrowUp");
-    pub const ArrowDown: Self = Self("ArrowDown");
-    pub const ArrowLeft: Self = Self("ArrowLeft");
-    pub const ArrowRight: Self = Self("ArrowRight");
-    pub const Escape: Self = Self("Escape");
-    pub const Tab: Self = Self("Tab");
-    pub const Backspace: Self = Self("Backspace");
-    pub const Enter: Self = Self("Enter");
-    pub const Space: Self = Self("Space");
-    pub const Insert: Self = Self("Insert");
-    pub const Delete: Self = Self("Delete");
-    pub const Home: Self = Self("Home");
-    pub const End: Self = Self("End");
-    pub const PageUp: Self = Self("PageUp");
-    pub const PageDown: Self = Self("PageDown");
-    pub const Copy: Self = Self("Copy");
-    pub const Cut: Self = Self("Cut");
-    pub const Paste: Self = Self("Paste");
-    pub const Colon: Self = Self("Colon");
-    pub const Semicolon: Self = Self("Semicolon");
-    pub const Comma: Self = Self("Comma");
-    pub const Minus: Self = Self("Minus");
-    pub const Period: Self = Self("Period");
-    pub const Plus: Self = Self("Plus");
-    pub const Equals: Self = Self("Equals");
-    pub const Slash: Self = Self("Slash");
-    pub const Questionmark: Self = Self("Questionmark");
-    pub const Backslash: Self = Self("Backslash");
-    pub const Pipe: Self = Self("Pipe");
-    pub const OpenBracket: Self = Self("OpenBracket");
-    pub const CloseBracket: Self = Self("CloseBracket");
-    pub const Backtick: Self = Self("Backtick");
-    pub const Num0: Self = Self("Num0");
-    pub const Num1: Self = Self("Num1");
-    pub const Num2: Self = Self("Num2");
-    pub const Num3: Self = Self("Num3");
-    pub const Num4: Self = Self("Num4");
-    pub const Num5: Self = Self("Num5");
-    pub const Num6: Self = Self("Num6");
-    pub const Num7: Self = Self("Num7");
-    pub const Num8: Self = Self("Num8");
-    pub const Num9: Self = Self("Num9");
-    pub const A: Self = Self("A");
-    pub const B: Self = Self("B");
-    pub const C: Self = Self("C");
-    pub const D: Self = Self("D");
-    pub const E: Self = Self("E");
-    pub const F: Self = Self("F");
-    pub const G: Self = Self("G");
-    pub const H: Self = Self("H");
-    pub const I: Self = Self("I");
-    pub const J: Self = Self("J");
-    pub const K: Self = Self("K");
-    pub const L: Self = Self("L");
-    pub const M: Self = Self("M");
-    pub const N: Self = Self("N");
-    pub const O: Self = Self("O");
-    pub const P: Self = Self("P");
-    pub const Q: Self = Self("Q");
-    pub const R: Self = Self("R");
-    pub const S: Self = Self("S");
-    pub const T: Self = Self("T");
-    pub const U: Self = Self("U");
-    pub const V: Self = Self("V");
-    pub const W: Self = Self("W");
-    pub const X: Self = Self("X");
-    pub const Y: Self = Self("Y");
-    pub const Z: Self = Self("Z");
-    pub const F1: Self = Self("F1");
-    pub const F2: Self = Self("F2");
-    pub const F3: Self = Self("F3");
-    pub const F4: Self = Self("F4");
-    pub const F5: Self = Self("F5");
-    pub const F6: Self = Self("F6");
-    pub const F7: Self = Self("F7");
-    pub const F8: Self = Self("F8");
-    pub const F9: Self = Self("F9");
-    pub const F10: Self = Self("F10");
-    pub const F11: Self = Self("F11");
-    pub const F12: Self = Self("F12");
-    pub const F13: Self = Self("F13");
-    pub const F14: Self = Self("F14");
-    pub const F15: Self = Self("F15");
-    pub const F16: Self = Self("F16");
-    pub const F17: Self = Self("F17");
-    pub const F18: Self = Self("F18");
-    pub const F19: Self = Self("F19");
-    pub const F20: Self = Self("F20");
-    pub const F21: Self = Self("F21");
-    pub const F22: Self = Self("F22");
-    pub const F23: Self = Self("F23");
-    pub const F24: Self = Self("F24");
-    pub const F25: Self = Self("F25");
-    pub const F26: Self = Self("F26");
-    pub const F27: Self = Self("F27");
-    pub const F28: Self = Self("F28");
-    pub const F29: Self = Self("F29");
-    pub const F30: Self = Self("F30");
-    pub const F31: Self = Self("F31");
-    pub const F32: Self = Self("F32");
-    pub const F33: Self = Self("F33");
-    pub const F34: Self = Self("F34");
-    pub const F35: Self = Self("F35");
     pub(crate) fn from_name(name: &str) -> Option<Self> {
         match name.trim().to_ascii_lowercase().as_str() {
             "arrowup" => Some(Self::ArrowUp),
@@ -218,7 +218,113 @@ impl Key {
             _ => None,
         }
     }
-    pub(crate) const fn name(self) -> &'static str { self.0 }
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::ArrowUp => "ArrowUp",
+            Self::ArrowDown => "ArrowDown",
+            Self::ArrowLeft => "ArrowLeft",
+            Self::ArrowRight => "ArrowRight",
+            Self::Escape => "Escape",
+            Self::Tab => "Tab",
+            Self::Backspace => "Backspace",
+            Self::Enter => "Enter",
+            Self::Space => "Space",
+            Self::Insert => "Insert",
+            Self::Delete => "Delete",
+            Self::Home => "Home",
+            Self::End => "End",
+            Self::PageUp => "PageUp",
+            Self::PageDown => "PageDown",
+            Self::Copy => "Copy",
+            Self::Cut => "Cut",
+            Self::Paste => "Paste",
+            Self::Colon => "Colon",
+            Self::Semicolon => "Semicolon",
+            Self::Comma => "Comma",
+            Self::Minus => "Minus",
+            Self::Period => "Period",
+            Self::Plus => "Plus",
+            Self::Equals => "Equals",
+            Self::Slash => "Slash",
+            Self::Questionmark => "Questionmark",
+            Self::Backslash => "Backslash",
+            Self::Pipe => "Pipe",
+            Self::OpenBracket => "OpenBracket",
+            Self::CloseBracket => "CloseBracket",
+            Self::Backtick => "Backtick",
+            Self::Num0 => "Num0",
+            Self::Num1 => "Num1",
+            Self::Num2 => "Num2",
+            Self::Num3 => "Num3",
+            Self::Num4 => "Num4",
+            Self::Num5 => "Num5",
+            Self::Num6 => "Num6",
+            Self::Num7 => "Num7",
+            Self::Num8 => "Num8",
+            Self::Num9 => "Num9",
+            Self::A => "A",
+            Self::B => "B",
+            Self::C => "C",
+            Self::D => "D",
+            Self::E => "E",
+            Self::F => "F",
+            Self::G => "G",
+            Self::H => "H",
+            Self::I => "I",
+            Self::J => "J",
+            Self::K => "K",
+            Self::L => "L",
+            Self::M => "M",
+            Self::N => "N",
+            Self::O => "O",
+            Self::P => "P",
+            Self::Q => "Q",
+            Self::R => "R",
+            Self::S => "S",
+            Self::T => "T",
+            Self::U => "U",
+            Self::V => "V",
+            Self::W => "W",
+            Self::X => "X",
+            Self::Y => "Y",
+            Self::Z => "Z",
+            Self::F1 => "F1",
+            Self::F2 => "F2",
+            Self::F3 => "F3",
+            Self::F4 => "F4",
+            Self::F5 => "F5",
+            Self::F6 => "F6",
+            Self::F7 => "F7",
+            Self::F8 => "F8",
+            Self::F9 => "F9",
+            Self::F10 => "F10",
+            Self::F11 => "F11",
+            Self::F12 => "F12",
+            Self::F13 => "F13",
+            Self::F14 => "F14",
+            Self::F15 => "F15",
+            Self::F16 => "F16",
+            Self::F17 => "F17",
+            Self::F18 => "F18",
+            Self::F19 => "F19",
+            Self::F20 => "F20",
+            Self::F21 => "F21",
+            Self::F22 => "F22",
+            Self::F23 => "F23",
+            Self::F24 => "F24",
+            Self::F25 => "F25",
+            Self::F26 => "F26",
+            Self::F27 => "F27",
+            Self::F28 => "F28",
+            Self::F29 => "F29",
+            Self::F30 => "F30",
+            Self::F31 => "F31",
+            Self::F32 => "F32",
+            Self::F33 => "F33",
+            Self::F34 => "F34",
+            Self::F35 => "F35",
+        }
+    }
 }
 
 pub(crate) const ACTIONS: [(&str, &str); 10] = [
@@ -244,7 +350,7 @@ const DEFAULTS: [Key; 10] = [
     Key::A,
     Key::S,
     Key::Enter,
-    // Space is reliably delivered as a normal key event by egui in the game viewport.
+    // Space is handled as a normal key event by the GhostEngine viewport.
     Key::Space,
 ];
 
