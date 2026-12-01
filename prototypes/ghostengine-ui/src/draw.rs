@@ -127,12 +127,14 @@ impl Canvas {
             .map(|h| h.1)
     }
     pub fn bx(&mut self, x: i32, y: i32, w: u32, h: u32, radius: u32, color: Color) {
+        let area = self.scaled_rect(x, y, w, h);
+        let radius = (radius as f32 * self.scale).round() as u32;
         if color.a == 255 {
             // Les surfaces opaques utilisent le remplissage scanline rapide.
             fill_rounded_rect(
                 &mut self.fb,
-                self.scaled_rect(x, y, w, h),
-                (radius as f32 * self.scale).round() as u32,
+                area,
+                radius,
                 color,
             );
         } else {
@@ -208,10 +210,11 @@ impl Canvas {
     }
     pub fn logo(&mut self, x: i32, y: i32, w: u32) {
         let h = w * self.bird.height() / self.bird.width();
+        let area = self.scaled_rect(x, y, w, h);
         draw_texture_clipped(
             &mut self.fb,
             &self.bird,
-            self.scaled_rect(x, y, w, h),
+            area,
             TextureFilter::Bilinear,
             Rect::new(0, 0, self.fb.width(), self.fb.height()),
         );
@@ -402,10 +405,11 @@ impl Canvas {
         let (x, y, w, h) = area;
         if let Some(path) = image {
             if let Some(Some(texture)) = self.covers.get(path) {
+                let area = self.scaled_rect(x, y, w, h);
                 draw_texture_clipped(
                     &mut self.fb,
                     texture,
-                    self.scaled_rect(x, y, w, h),
+                    area,
                     TextureFilter::Bilinear,
                     Rect::new(0, 0, self.fb.width(), self.fb.height()),
                 );
