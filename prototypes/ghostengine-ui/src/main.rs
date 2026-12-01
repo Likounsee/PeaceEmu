@@ -99,192 +99,192 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let run_result = NativeWindowSurface::run_with_config_control(
         window,
         move |out, events, clipboard| {
-        if canvas.is_none() {
-            match canvas_rx.try_recv() {
-                Ok(Ok(ready_canvas)) => canvas = Some(ready_canvas),
-                Ok(Err(error)) => {
-                    eprintln!("PeaceEmu graphics initialization failed: {error}");
-                    return HostRunControl::Exit;
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => {
-                    out.clear(Color::rgb(15, 18, 23));
-                    return HostRunControl::RedrawAfter(Duration::from_millis(16));
-                }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    eprintln!("PeaceEmu graphics initialization worker stopped unexpectedly");
-                    return HostRunControl::Exit;
+            if canvas.is_none() {
+                match canvas_rx.try_recv() {
+                    Ok(Ok(ready_canvas)) => canvas = Some(ready_canvas),
+                    Ok(Err(error)) => {
+                        eprintln!("PeaceEmu graphics initialization failed: {error}");
+                        return HostRunControl::Exit;
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => {
+                        out.clear(Color::rgb(15, 18, 23));
+                        return HostRunControl::RedrawAfter(Duration::from_millis(16));
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        eprintln!("PeaceEmu graphics initialization worker stopped unexpectedly");
+                        return HostRunControl::Exit;
+                    }
                 }
             }
-        }
-        if app.is_none() {
+            if app.is_none() {
+                let canvas = canvas
+                    .as_mut()
+                    .expect("graphics initialization was checked");
+                let (ow, oh) = (out.width().max(1), out.height().max(1));
+                let scale = (ow as f32 / W as f32).min(oh as f32 / H as f32);
+                let (dw, dh) = (
+                    ((W as f32 * scale) as u32).max(1),
+                    ((H as f32 * scale) as u32).max(1),
+                );
+                let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
+                if !splash_rendered {
+                    canvas.fb.clear(Color::rgb(15, 18, 23));
+                    let title = "Démarrage de PeaceEmu…";
+                    let width = canvas.width(title, 26.0, Weight::Medium);
+                    canvas.text(
+                        ((W as f32 - width) / 2.0) as i32,
+                        (H / 2) as i32,
+                        title,
+                        26.0,
+                        Weight::Medium,
+                        Color::rgb(230, 235, 242),
+                        W,
+                    );
+                    if ow != W || oh != H {
+                        if let Err(error) = canvas.sync_present_texture() {
+                            eprintln!("Failed to prepare startup screen: {error}");
+                        }
+                    }
+                    splash_rendered = true;
+                    canvas.present(out, Rect::new(dx, dy, dw, dh));
+                    return HostRunControl::RedrawAfter(Duration::from_millis(16));
+                }
+
+                // ApplicationController owns emulator cores that are not Send.
+                // Keep the backend/runtime on the UI thread; only graphics setup is
+                // moved to the startup worker.
+                let mut ready_backend = Backend::new(config.clone());
+                ready_backend.updates.start_check();
+                app = Some(ready_backend);
+                dirty = true;
+            }
+            let app = app.as_mut().expect("backend initialization was checked");
             let canvas = canvas
                 .as_mut()
                 .expect("graphics initialization was checked");
+            dirty |= canvas.poll_cover_reads();
+            let mut inputs = Vec::new();
+            let mut close = false;
+            for event in events {
+                match event {
+                    HostEvent::CloseRequested => close = true,
+                    HostEvent::Input(input) => inputs.push(input),
+                    HostEvent::Resized { .. }
+                    | HostEvent::ScaleFactorChanged { .. }
+                    | HostEvent::FocusChanged { .. } => dirty = true,
+                    // Une demande de présentation n'implique pas que le contenu UI
+                    // ait changé : éviter de reconstruire la page à chaque tick.
+                    HostEvent::RedrawRequested => {}
+                }
+            }
+            if close {
+                app.shutdown();
+                return HostRunControl::Exit;
+            }
             let (ow, oh) = (out.width().max(1), out.height().max(1));
-            let scale = (ow as f32 / W as f32).min(oh as f32 / H as f32);
+            let k = (ow as f32 / W as f32).min(oh as f32 / H as f32);
             let (dw, dh) = (
-                ((W as f32 * scale) as u32).max(1),
-                ((H as f32 * scale) as u32).max(1),
+                ((W as f32 * k) as u32).max(1),
+                ((H as f32 * k) as u32).max(1),
             );
             let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
-            if !splash_rendered {
-                canvas.fb.clear(Color::rgb(15, 18, 23));
-                let title = "Démarrage de PeaceEmu…";
-                let width = canvas.width(title, 26.0, Weight::Medium);
-                canvas.text(
-                    ((W as f32 - width) / 2.0) as i32,
-                    (H / 2) as i32,
-                    title,
-                    26.0,
-                    Weight::Medium,
-                    Color::rgb(230, 235, 242),
-                    W,
-                );
+            for input in inputs {
+                // Le host envoie aussi un InputState après un simple mouvement de
+                // souris. Sans hover UI, cela ne change rien à l'écran : ne pas
+                // reconstruire toute la page pour ce type d'événement.
+                let keyboard_activity = !input.text_events.is_empty()
+                    || !input.shortcut_keys.is_empty()
+                    || !input.pressed_characters.is_empty()
+                    || input.backspace_pressed
+                    || input.delete_pressed
+                    || input.left_pressed
+                    || input.right_pressed
+                    || input.home_pressed
+                    || input.end_pressed
+                    || input.page_up_pressed
+                    || input.page_down_pressed
+                    || input.enter_pressed
+                    || input.space_pressed
+                    || input.tab_pressed
+                    || input.select_all_pressed
+                    || input.copy_pressed
+                    || input.cut_pressed
+                    || input.paste_pressed
+                    || input.escape_down
+                    || (app.capture.is_some()
+                        && (input.control_down
+                            || input.alt_down
+                            || input.shift_down
+                            || input.super_down));
+                let clicked = input.left_mouse_pressed;
+                let scrolled = input.scroll_delta_y != 0;
+                dirty |= keyboard_activity || clicked || scrolled;
+                app.keyboard(&input);
+                if scrolled {
+                    app.apply(Action::Scroll(input.scroll_delta_y.signum()));
+                }
+                if clicked {
+                    if let Some(p) = input.mouse_position {
+                        let x = ((p.x as f32 - dx as f32) / k) as i32;
+                        let y = ((p.y as f32 - dy as f32) / k) as i32;
+                        if let Some(action) = canvas.hit_at(x, y) {
+                            app.apply(action);
+                            // Rendering is batched through the dirty path below.
+                        }
+                    }
+                }
+            }
+            if let Some(text) = app.copy_request.take() {
+                match clipboard.resolve(&ClipboardAction::Copy(text)) {
+                    Ok(_) => app.say(
+                        "Diagnostic copié dans le presse-papiers.",
+                        "Diagnostics copied to clipboard.",
+                    ),
+                    Err(error) => app.say(
+                        format!("Copie impossible : {error}"),
+                        format!("Could not copy: {error}"),
+                    ),
+                }
+                dirty = true;
+            }
+            dirty |= app.tick();
+            if app.quit_requested {
+                app.shutdown();
+                return HostRunControl::Exit;
+            }
+            let mut rendered = false;
+            if dirty {
+                pages::render(&mut *canvas, &mut *app);
+                // La plupart des fenêtres utilisent la résolution native du canvas :
+                // ne pas créer de seconde copie de 5,76 Mo dans ce cas.
                 if ow != W || oh != H {
                     if let Err(error) = canvas.sync_present_texture() {
-                        eprintln!("Failed to prepare startup screen: {error}");
+                        eprintln!("Failed to refresh UI presentation texture: {error}");
                     }
                 }
-                splash_rendered = true;
+                if ow != W || oh != H {
+                    out.clear(Color::BLACK);
+                }
+                // Le framebuffer natif conserve son contenu entre deux callbacks.
+                // Ne pas recopier 5,76 Mo à chaque événement souris ou tick sans changement.
                 canvas.present(out, Rect::new(dx, dy, dw, dh));
-                return HostRunControl::RedrawAfter(Duration::from_millis(16));
+                dirty = false;
+                rendered = true;
             }
-
-            // ApplicationController owns emulator cores that are not Send.
-            // Keep the backend/runtime on the UI thread; only graphics setup is
-            // moved to the startup worker.
-            let mut ready_backend = Backend::new(config.clone());
-            ready_backend.updates.start_check();
-            app = Some(ready_backend);
-            dirty = true;
-        }
-        let app = app.as_mut().expect("backend initialization was checked");
-        let canvas = canvas
-            .as_mut()
-            .expect("graphics initialization was checked");
-        dirty |= canvas.poll_cover_reads();
-        let mut inputs = Vec::new();
-        let mut close = false;
-        for event in events {
-            match event {
-                HostEvent::CloseRequested => close = true,
-                HostEvent::Input(input) => inputs.push(input),
-                HostEvent::Resized { .. }
-                | HostEvent::ScaleFactorChanged { .. }
-                | HostEvent::FocusChanged { .. } => dirty = true,
-                // Une demande de présentation n'implique pas que le contenu UI
-                // ait changé : éviter de reconstruire la page à chaque tick.
-                HostEvent::RedrawRequested => {}
-            }
-        }
-        if close {
-            app.shutdown();
-            return HostRunControl::Exit;
-        }
-        let (ow, oh) = (out.width().max(1), out.height().max(1));
-        let k = (ow as f32 / W as f32).min(oh as f32 / H as f32);
-        let (dw, dh) = (
-            ((W as f32 * k) as u32).max(1),
-            ((H as f32 * k) as u32).max(1),
-        );
-        let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
-        for input in inputs {
-            // Le host envoie aussi un InputState après un simple mouvement de
-            // souris. Sans hover UI, cela ne change rien à l'écran : ne pas
-            // reconstruire toute la page pour ce type d'événement.
-            let keyboard_activity = !input.text_events.is_empty()
-                || !input.shortcut_keys.is_empty()
-                || !input.pressed_characters.is_empty()
-                || input.backspace_pressed
-                || input.delete_pressed
-                || input.left_pressed
-                || input.right_pressed
-                || input.home_pressed
-                || input.end_pressed
-                || input.page_up_pressed
-                || input.page_down_pressed
-                || input.enter_pressed
-                || input.space_pressed
-                || input.tab_pressed
-                || input.select_all_pressed
-                || input.copy_pressed
-                || input.cut_pressed
-                || input.paste_pressed
-                || input.escape_down
-                || (app.capture.is_some()
-                    && (input.control_down
-                        || input.alt_down
-                        || input.shift_down
-                        || input.super_down));
-            let clicked = input.left_mouse_pressed;
-            let scrolled = input.scroll_delta_y != 0;
-            dirty |= keyboard_activity || clicked || scrolled;
-            app.keyboard(&input);
-            if scrolled {
-                app.apply(Action::Scroll(input.scroll_delta_y.signum()));
-            }
-            if clicked {
-                if let Some(p) = input.mouse_position {
-                    let x = ((p.x as f32 - dx as f32) / k) as i32;
-                    let y = ((p.y as f32 - dy as f32) / k) as i32;
-                    if let Some(action) = canvas.hit_at(x, y) {
-                        app.apply(action);
-                        // Rendering is batched through the dirty path below.
-                    }
+            let control = if app.busy() || canvas.has_pending_covers() {
+                // Les sessions NES tournent dans un processus séparé. Dix sondages/s
+                // suffisent pour actualiser leur état sans présenter une image inchangée.
+                if rendered {
+                    HostRunControl::RedrawAfter(Duration::from_millis(100))
+                } else {
+                    HostRunControl::RedrawAfterWithoutPresent(Duration::from_millis(100))
                 }
-            }
-        }
-        if let Some(text) = app.copy_request.take() {
-            match clipboard.resolve(&ClipboardAction::Copy(text)) {
-                Ok(_) => app.say(
-                    "Diagnostic copié dans le presse-papiers.",
-                    "Diagnostics copied to clipboard.",
-                ),
-                Err(error) => app.say(
-                    format!("Copie impossible : {error}"),
-                    format!("Could not copy: {error}"),
-                ),
-            }
-            dirty = true;
-        }
-        dirty |= app.tick();
-        if app.quit_requested {
-            app.shutdown();
-            return HostRunControl::Exit;
-        }
-        let mut rendered = false;
-        if dirty {
-            pages::render(&mut *canvas, &mut *app);
-            // La plupart des fenêtres utilisent la résolution native du canvas :
-            // ne pas créer de seconde copie de 5,76 Mo dans ce cas.
-            if ow != W || oh != H {
-                if let Err(error) = canvas.sync_present_texture() {
-                    eprintln!("Failed to refresh UI presentation texture: {error}");
-                }
-            }
-            if ow != W || oh != H {
-                out.clear(Color::BLACK);
-            }
-            // Le framebuffer natif conserve son contenu entre deux callbacks.
-            // Ne pas recopier 5,76 Mo à chaque événement souris ou tick sans changement.
-            canvas.present(out, Rect::new(dx, dy, dw, dh));
-            dirty = false;
-            rendered = true;
-        }
-        let control = if app.busy() || canvas.has_pending_covers() {
-            // Les sessions NES tournent dans un processus séparé. Dix sondages/s
-            // suffisent pour actualiser leur état sans présenter une image inchangée.
-            if rendered {
-                HostRunControl::RedrawAfter(Duration::from_millis(100))
+            } else if rendered {
+                HostRunControl::Wait
             } else {
-                HostRunControl::RedrawAfterWithoutPresent(Duration::from_millis(100))
-            }
-        } else if rendered {
-            HostRunControl::Wait
-        } else {
-            HostRunControl::WaitWithoutPresent
-        };
-        ghostengine::Profiler::report_live_if_due();
+                HostRunControl::WaitWithoutPresent
+            };
+            ghostengine::Profiler::report_live_if_due();
             control
         },
     );
