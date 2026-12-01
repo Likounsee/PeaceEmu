@@ -70,8 +70,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some(i) => Some(args.get(i + 1).ok_or("--config attend un chemin")?.into()),
         None => preferences::config_file_path(),
     };
-    // Initialisation hors du thread UI : l'ouverture de la fenêtre ne doit pas
-    // attendre la lecture des préférences, l'indexation de la bibliothèque et les polices.
+    // Charger le framebuffer et les polices hors du thread UI pour afficher rapidement
+    // la fenêtre. Le Backend reste sur le thread UI car les cœurs ne sont pas Send.
     let (canvas_tx, canvas_rx) = std::sync::mpsc::channel();
     std::thread::Builder::new()
         .name("peaceemu-graphics-startup".into())
@@ -264,9 +264,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             dirty = false;
         }
         if app.busy() || canvas.has_pending_covers() {
-            // Le backend doit continuer à sonder les tâches et sessions, mais
-            // 20 images/s suffisent à actualiser leur état sans saturer le CPU.
-            HostRunControl::RedrawAfter(Duration::from_millis(50))
+            // Les sessions NES tournent dans un processus séparé. Dix sondages/s
+            // suffisent pour actualiser leur état sans imposer 20 présentations/s.
+            HostRunControl::RedrawAfter(Duration::from_millis(100))
         } else {
             HostRunControl::Wait
         }
