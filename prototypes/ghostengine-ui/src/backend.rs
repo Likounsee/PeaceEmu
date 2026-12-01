@@ -98,6 +98,9 @@ pub enum Typing {
 pub struct Game {
     pub path: PathBuf,
     pub title: String,
+    /// Clés pré-normalisées : la recherche ne réalloue pas les chemins à chaque frappe.
+    search_title: String,
+    search_path: String,
     pub console: String,
     pub size: u64,
     pub available: bool,
@@ -137,6 +140,7 @@ pub struct Backend {
     pub covers: HashMap<PathBuf, PathBuf>,
     keys: KeyBindings,
     pub games: Vec<Game>,
+    consoles: Vec<String>,
     pub sessions: Vec<Session>,
     job: Option<Job>,
     pub installed: Option<PathBuf>,
@@ -205,6 +209,7 @@ impl Backend {
             config,
             missing: vec![],
             games: vec![],
+            consoles: vec!["Toutes".to_owned()],
             sessions: vec![],
             job: None,
             installed: nes::installed_executable_path(),
@@ -301,22 +306,34 @@ impl Backend {
                     }
                     ContentValidation::Pending => "En attente jusqu'au lancement".into(),
                 };
+                let title = self
+                    .names
+                    .get(&path)
+                    .cloned()
+                    .unwrap_or_else(|| entry.title().to_owned());
+                let search_title = title.to_lowercase();
+                let search_path = path.to_string_lossy().to_lowercase();
                 Game {
-                    title: self
-                        .names
-                        .get(&path)
-                        .cloned()
-                        .unwrap_or_else(|| entry.title().to_owned()),
+                    path,
+                    title,
+                    search_title,
+                    search_path,
                     console: console_of(extension),
                     size: entry.size_bytes(),
                     available: entry.availability() == ContentAvailability::Available,
                     validation,
-                    path,
                 }
             })
             .collect();
         self.games
-            .sort_by_key(|g| (g.console.clone(), g.title.to_lowercase()));
+            .sort_by(|a, b| (&a.console, &a.search_title).cmp(&(&b.console, &b.search_title)));
+        self.consoles.clear();
+        self.consoles.push("Toutes".to_owned());
+        for game in &self.games {
+            if !self.consoles.iter().any(|console| console == &game.console) {
+                self.consoles.push(game.console.clone());
+            }
+        }
         if !self
             .games
             .iter()
@@ -347,37 +364,28 @@ impl Backend {
         self.sessions.iter().filter(|s| s.running).count()
     }
 
-    pub fn consoles(&self) -> Vec<String> {
-        let mut list = vec!["Toutes".to_owned()];
-        for game in &self.games {
-            if !list.contains(&game.console) {
-                list.push(game.console.clone());
-            }
-        }
-        list
+    pub fn consoles(&self) -> &[String] {
+        &self.consoles
     }
 
     /// Index des jeux visibles, groupés par console.
     pub fn visible(&self) -> Vec<usize> {
-        let consoles = self.consoles();
-        let wanted = consoles.get(self.filter).filter(|_| self.filter > 0);
-        // chaque mot doit apparaître dans le titre ou dans le chemin
+        let wanted = self.consoles.get(self.filter).filter(|_| self.filter > 0);
+        // Les clés minuscules sont calculées une seule fois dans refresh().
         let terms: Vec<String> = self
             .search
             .split_whitespace()
             .map(str::to_lowercase)
             .collect();
-        (0..self.games.len())
-            .filter(|&i| {
-                let game = &self.games[i];
-                let (title, path) = (
-                    game.title.to_lowercase(),
-                    game.path.to_string_lossy().to_lowercase(),
-                );
-                wanted.is_none_or(|c| *c == game.console)
-                    && terms
-                        .iter()
-                        .all(|term| title.contains(term) || path.contains(term))
+        self.games
+            .iter()
+            .enumerate()
+            .filter_map(|(index, game)| {
+                (wanted.is_none_or(|console| *console == game.console)
+                    && terms.iter().all(|term| {
+                        game.search_title.contains(term) || game.search_path.contains(term)
+                    }))
+                .then_some(index)
             })
             .collect()
     }
