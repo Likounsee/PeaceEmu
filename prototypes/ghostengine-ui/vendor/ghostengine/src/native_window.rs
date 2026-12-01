@@ -623,8 +623,22 @@ fn pack_softbuffer_pixel(color: Color) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use super::pack_softbuffer_pixel;
-    use crate::{Color, Framebuffer};
+    use super::{pack_softbuffer_pixel, should_present};
+    use crate::{Color, Framebuffer, HostRunControl};
+    use std::time::Duration;
+
+    #[test]
+    fn unchanged_frames_can_skip_native_presentation() {
+        assert!(!should_present(HostRunControl::WaitWithoutPresent));
+        assert!(!should_present(HostRunControl::RedrawAfterWithoutPresent(
+            Duration::from_millis(100)
+        )));
+        assert!(should_present(HostRunControl::Wait));
+        assert!(should_present(HostRunControl::Redraw));
+        assert!(should_present(HostRunControl::RedrawAfter(
+            Duration::from_millis(100)
+        )));
+    }
 
     #[test]
     fn resize_preserves_top_left_pixels_and_clears_new_area() {
