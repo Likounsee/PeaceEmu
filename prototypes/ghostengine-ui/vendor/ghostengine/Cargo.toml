@@ -1,0 +1,56 @@
+[package]
+name = "ghostengine"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+description = "An independent CPU-first 2D rendering engine."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/Likounsee/GhostEngine"
+documentation = "https://docs.rs/ghostengine"
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = ["simd", "parallel-rendering", "gpu-wgpu"]
+simd = ["dep:wide"]
+parallel-rendering = []
+gpu-wgpu = ["dep:wgpu"]
+native-input = ["dep:winit", "dep:arboard"]
+native-window = ["native-input", "dep:softbuffer"]
+image-decoding = ["dep:image"]
+
+[dependencies]
+fontdue = "0.9"
+rustybuzz = "0.20"
+unicode-bidi = "0.3.18"
+unicode-segmentation = "1.12"
+wide = { version = "=0.7.33", optional = true }
+wgpu = { version = "24", optional = true }
+winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "rwh_06"], optional = true }
+arboard = { version = "3", default-features = false, optional = true }
+softbuffer = { version = "0.4.8", optional = true }
+image = { version = "=0.25.9", default-features = false, features = ["bmp", "jpeg", "png", "pnm"], optional = true }
+
+[[example]]
+name = "native_ui_demo"
+required-features = ["native-window"]
+
+[[example]]
+name = "native_animation_demo"
+required-features = ["native-window"]
+
+[[example]]
+name = "headless_host_demo"
+
+[[example]]
+name = "image_pipeline_demo"
+required-features = ["image-decoding"]
+
+[[example]]
+name = "cpu_raster_bench"
+
+[[example]]
+name = "ghostengine_2d_extreme_showcase"
+required-features = ["native-window"]

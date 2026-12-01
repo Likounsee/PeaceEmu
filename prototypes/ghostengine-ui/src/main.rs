@@ -1,0 +1,152 @@
+#![forbid(unsafe_code)]
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+//! Interface PeaceEmu dessinée par GhostEngine, branchée sur les données réelles.
+
+// Fichiers de l'application actuelle, réutilisés tels quels.
+#[allow(dead_code)]
+#[path = "../../../PeaceEmu/crates/desktop/src/game_covers.rs"]
+mod game_covers;
+#[allow(dead_code)]
+#[path = "../../../PeaceEmu/crates/desktop/src/game_names.rs"]
+mod game_names;
+#[allow(dead_code)]
+#[path = "../../../PeaceEmu/crates/desktop/src/key_bindings.rs"]
+mod key_bindings;
+#[allow(dead_code)]
+#[path = "../../../PeaceEmu/crates/desktop/src/nes_module_manager.rs"]
+mod nes_module_manager;
+#[allow(dead_code)]
+#[path = "../../../PeaceEmu/crates/desktop/src/preferences.rs"]
+mod preferences;
+#[allow(dead_code)]
+#[path = "../../../PeaceEmu/crates/desktop/src/validation_history.rs"]
+mod validation_history;
+
+mod backend;
+mod draw;
+mod i18n;
+#[allow(dead_code)]
+#[path = "../../../PeaceEmu/crates/desktop/src/update.rs"]
+mod update;
+mod updates;
+mod pages;
+mod pages_extra;
+#[cfg(test)]
+mod tests;
+
+use backend::{Action, Backend};
+use draw::{Canvas, H, W};
+use ghostengine::*;
+use std::time::Duration;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // mêmes options en ligne de commande que l'application actuelle
+    match args.first().map(String::as_str) {
+        Some("--version" | "-V") => {
+            println!("PeaceEmu {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Some("--help" | "-h") => {
+            println!("PeaceEmu {}\n\nUsage: PeaceEmu [OPTIONS]\n\nOptions:\n  -h, --help     Print this help message\n  -V, --version  Print version information\n  --config PATH  Use another preferences file", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Some("--config") if args.len() == 2 => {}
+        Some(other) => return Err(format!("unknown argument: {other}; try --help").into()),
+        None => {}
+    }
+    #[cfg(windows)]
+    {
+        let app_id = match option_env!("PEACEEMU_CHANNEL").unwrap_or("stable") {
+            "dev" => "Likounsee.PeaceEmu.Dev",
+            _ => "Likounsee.PeaceEmu.Stable",
+        };
+        if let Err(error) = windows_app_identity::set_current_process_app_user_model_id(app_id) {
+            eprintln!("PeaceEmu: could not set Windows taskbar identity: {error}");
+        }
+    }
+    // --config <fichier> : utiliser une autre configuration que celle de PeaceEmu.
+    let config = match args.iter().position(|a| a == "--config") {
+        Some(i) => Some(args.get(i + 1).ok_or("--config attend un chemin")?.into()),
+        None => preferences::config_file_path(),
+    };
+    let mut app = Backend::new(config);
+    let mut canvas = Canvas::new()?;
+    // comme l'application actuelle : vérification discrète au démarrage
+    app.updates.start_check();
+    let mut dirty = true;
+    // plein écran au démarrage, F11 et Alt+Entrée, icône : comme l'application actuelle
+    let mut window = HostWindowConfig::new("PeaceEmu", W, H);
+    window.fullscreen = true;
+    window.fullscreen_hotkeys = true;
+    window.icon = Some(window_icon()?);
+    NativeWindowSurface::run_with_config_control(window, move |out, events, clipboard| {
+        let mut inputs = Vec::new();
+        let mut close = false;
+        for event in events {
+            match event {
+                HostEvent::CloseRequested => close = true,
+                HostEvent::Input(input) => inputs.push(input),
+                _ => dirty = true,
+            }
+        }
+        if close {
+            app.shutdown();
+            return HostRunControl::Exit;
+        }
+        let (ow, oh) = (out.width().max(1), out.height().max(1));
+        let k = (ow as f32 / W as f32).min(oh as f32 / H as f32);
+        let (dw, dh) = (((W as f32 * k) as u32).max(1), ((H as f32 * k) as u32).max(1));
+        let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
+        for input in inputs {
+            dirty = true;
+            app.keyboard(&input);
+            if input.scroll_delta_y != 0 {
+                app.apply(Action::Scroll(input.scroll_delta_y.signum()));
+            }
+            if input.left_mouse_pressed {
+                if let Some(p) = input.mouse_position {
+                    let x = ((p.x as f32 - dx as f32) / k) as i32;
+                    let y = ((p.y as f32 - dy as f32) / k) as i32;
+                    if let Some(action) = canvas.hit_at(x, y) {
+                        app.apply(action);
+                        // les zones cliquables doivent suivre la nouvelle page
+                        pages::render(&mut canvas, &mut app);
+                    }
+                }
+            }
+        }
+        if let Some(text) = app.copy_request.take() {
+            match clipboard.resolve(&ClipboardAction::Copy(text)) {
+                Ok(_) => app.say("Diagnostic copié dans le presse-papiers.", "Diagnostics copied to clipboard."),
+                Err(error) => app.say(format!("Copie impossible : {error}"), format!("Could not copy: {error}")),
+            }
+            dirty = true;
+        }
+        dirty |= app.tick();
+        if app.quit_requested {
+            app.shutdown();
+            return HostRunControl::Exit;
+        }
+        if dirty {
+            pages::render(&mut canvas, &mut app);
+            dirty = false;
+        }
+        out.clear(Color::BLACK);
+        canvas.present(out, Rect::new(dx, dy, dw, dh));
+        if app.busy() {
+            HostRunControl::RedrawAfter(Duration::from_millis(200))
+        } else {
+            HostRunControl::Wait
+        }
+    })?;
+    Ok(())
+}
+
+fn window_icon() -> Result<(Vec<u8>, u32, u32), ::image::ImageError> {
+    let rgba = ::image::load_from_memory(include_bytes!("../assets/bird.png"))?
+        .resize(256, 256, ::image::imageops::FilterType::Lanczos3)
+        .into_rgba8();
+    let (width, height) = rgba.dimensions();
+    Ok((rgba.into_raw(), width, height))
+}
