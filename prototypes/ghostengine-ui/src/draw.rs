@@ -4,8 +4,8 @@ use crate::backend::Action;
 use ghostengine::*;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
-use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
 pub const W: u32 = 1600;
 pub const H: u32 = 900;
