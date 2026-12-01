@@ -91,6 +91,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })?;
     let mut canvas: Option<Canvas> = None;
     let mut app: Option<Backend> = None;
+    let mut splash_rendered = false;
     let mut dirty = true;
     // GhostEngine expose actuellement le titre, les dimensions et le redimensionnement.
     // Le plein écran et l'icône attendent une extension de son API native.
@@ -127,18 +128,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => {
                     let canvas = canvas.as_mut().expect("graphics initialization was checked");
-                    canvas.fb.clear(Color::rgb(15, 18, 23));
-                    let title = "Démarrage de PeaceEmu…";
-                    let width = canvas.width(title, 26.0, Weight::Medium);
-                    canvas.text(
-                        ((W as f32 - width) / 2.0) as i32,
-                        (H / 2) as i32,
-                        title,
-                        26.0,
-                        Weight::Medium,
-                        Color::rgb(230, 235, 242),
-                        W,
-                    );
                     let (ow, oh) = (out.width().max(1), out.height().max(1));
                     let scale = (ow as f32 / W as f32).min(oh as f32 / H as f32);
                     let (dw, dh) = (
@@ -146,10 +135,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         ((H as f32 * scale) as u32).max(1),
                     );
                     let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
-                    if ow != W || oh != H {
-                        if let Err(error) = canvas.sync_present_texture() {
-                            eprintln!("Failed to prepare startup screen: {error}");
+                    if !splash_rendered {
+                        canvas.fb.clear(Color::rgb(15, 18, 23));
+                        let title = "Démarrage de PeaceEmu…";
+                        let width = canvas.width(title, 26.0, Weight::Medium);
+                        canvas.text(
+                            ((W as f32 - width) / 2.0) as i32,
+                            (H / 2) as i32,
+                            title,
+                            26.0,
+                            Weight::Medium,
+                            Color::rgb(230, 235, 242),
+                            W,
+                        );
+                        if ow != W || oh != H {
+                            if let Err(error) = canvas.sync_present_texture() {
+                                eprintln!("Failed to prepare startup screen: {error}");
+                            }
                         }
+                        splash_rendered = true;
                     }
                     canvas.present(out, Rect::new(dx, dy, dw, dh));
                     return HostRunControl::RedrawAfter(Duration::from_millis(16));
