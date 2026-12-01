@@ -590,6 +590,7 @@ fn updates_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32, w: u32
 }
 
 pub fn render(c: &mut Canvas, app: &mut Backend) {
+    let _profile_scope = ghostengine::ProfileScope::new("ui::render_page", file!(), line!(), module_path!());
     c.hits.clear();
     c.english = app.english();
     let t = theme(app);
