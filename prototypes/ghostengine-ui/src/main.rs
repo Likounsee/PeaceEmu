@@ -85,7 +85,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             match event {
                 HostEvent::CloseRequested => close = true,
                 HostEvent::Input(input) => inputs.push(input),
-                _ => dirty = true,
+                HostEvent::Resized { .. }
+                | HostEvent::ScaleFactorChanged { .. }
+                | HostEvent::FocusChanged { .. } => dirty = true,
+                // Une demande de présentation n'implique pas que le contenu UI
+                // ait changé : éviter de reconstruire la page à chaque tick.
+                HostEvent::RedrawRequested => {}
             }
         }
         if close {
