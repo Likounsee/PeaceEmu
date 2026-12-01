@@ -1038,16 +1038,18 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     if app.language_menu_open {
         let menu_y = top + 474;
         let row_height = 30;
-        let visible_count = language_names.len();
-        c.bx(x + 28, menu_y, 300, (visible_count as u32) * row_height as u32, 8, t.card);
+        c.bx(x + 28, menu_y, 300, 6 * row_height as u32, 8, t.card);
         for (index, (code, name)) in language_names.iter().enumerate() {
-            let row_y = menu_y + index as i32 * row_height;
+            let column = index / 6;
+            let row = index % 6;
+            let item_x = x + 32 + column as i32 * 146;
+            let row_y = menu_y + row as i32 * row_height;
             let selected = app.language == *code;
             if selected {
-                c.bx(x + 32, row_y + 1, 292, 28, 6, t.inner);
+                c.bx(item_x, row_y + 1, 142, 28, 6, t.inner);
             }
-            c.text(x + 44, row_y + 20, name, 14.0, if selected { Bold } else { Regular }, t.fg, 250);
-            c.hit(x + 32, row_y, 292, row_height as u32, Action::SetLanguage(index));
+            c.text(item_x + 8, row_y + 20, name, 13.0, if selected { Bold } else { Regular }, t.fg, 130);
+            c.hit(item_x, row_y, 142, row_height as u32, Action::SetLanguage(index));
         }
     }
     button(
