@@ -21,7 +21,7 @@ cargo run --manifest-path PeaceEmu/crates/desktop/Cargo.toml -- --config chemin/
 
 ## Fonctionnalités présentes
 
-- Démarrage en plein écran, F11 / Alt+Entrée, icône et identité de barre des tâches Windows.
+- Fenêtre native GhostEngine redimensionnable et identité de barre des tâches Windows.
 - Accueil, bibliothèque, recherche multi-mots et filtres par console.
 - Import .nes, .gb, .gbc et .gba, renommage, jaquettes et informations des fichiers.
 - Sessions NES : pause, états, réinitialisation, plein écran, turbo, fermeture, relance et diagnostic.
@@ -32,11 +32,14 @@ cargo run --manifest-path PeaceEmu/crates/desktop/Cargo.toml -- --config chemin/
 
 - GhostEngine est le moteur d'interface et de présentation. Le binaire desktop utilise le
   sous-module canonique `PeaceEmu/vendor/GhostEngine`.
-- `eframe-shim` ne fournit que les types de touches egui nécessaires à certains helpers
-  partagés ; aucun rendu egui n'est utilisé.
+- Aucun rendu ni dépendance `eframe` / `egui` n'est utilisé. Les raccourcis sont représentés
+  par un type `Key` propre à PeaceEmu ; la capture dépend des événements exposés par GhostEngine.
 - Le backend de cette interface réutilise le contrôleur `host-app` et plusieurs modules
   de persistance et de gestion NES de l'ancienne application. Cette couche reste à consolider
   pour éviter les duplications avec les responsabilités de `host-app`.
+- L'API de fenêtre actuelle de GhostEngine ne fournit pas encore le plein écran ni l'icône native.
+  La capture des flèches haut/bas et des touches de fonction n'est pas encore exposée par son
+  `InputState` ; les raccourcis déjà enregistrés restent conservés.
 - Le chemin d'émulation vidéo/audio et la parité complète des fonctionnalités doivent encore
   être validés en exécution sur les plateformes cibles.
 - La copie de GhostEngine sous `vendor/ghostengine` est conservée pour l'instant, mais le
