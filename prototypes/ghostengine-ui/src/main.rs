@@ -139,7 +139,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         Color::rgb(230, 235, 242),
                         W,
                     );
-                    canvas.present(out, Rect::new(0, 0, out.width(), out.height()));
+                    let (ow, oh) = (out.width().max(1), out.height().max(1));
+                    let scale = (ow as f32 / W as f32).min(oh as f32 / H as f32);
+                    let (dw, dh) = (
+                        ((W as f32 * scale) as u32).max(1),
+                        ((H as f32 * scale) as u32).max(1),
+                    );
+                    let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
+                    if ow != W || oh != H {
+                        if let Err(error) = canvas.sync_present_texture() {
+                            eprintln!("Failed to prepare startup screen: {error}");
+                        }
+                    }
+                    canvas.present(out, Rect::new(dx, dy, dw, dh));
                     return HostRunControl::RedrawAfter(Duration::from_millis(16));
                 }
             }
