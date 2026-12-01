@@ -269,7 +269,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             dirty = false;
             rendered = true;
         }
-        if app.busy() || canvas.has_pending_covers() {
+        let control = if app.busy() || canvas.has_pending_covers() {
             // Les sessions NES tournent dans un processus séparé. Dix sondages/s
             // suffisent pour actualiser leur état sans présenter une image inchangée.
             if rendered {
