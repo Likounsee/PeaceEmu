@@ -282,11 +282,23 @@ impl Canvas {
         self.background_cache.clear();
         self.fb.clear(if dark { rgb(0x05090f) } else { rgb(0xf4f7f5) });
         let (screen_w, screen_h) = (self.fb.width(), self.fb.height());
-        self.gradient(
-            (0, 0, screen_w, screen_h),
-            if dark { 0x0e3a4a } else { 0xe7f0ed },
-            if dark { 0x05090f } else { 0xf4f7f5 },
-        );
+        let base = if dark {
+            [0x0e3a4a, 0x05090f]
+        } else {
+            [0xe7f0ed, 0xf4f7f5]
+        };
+        if let Ok(gradient) = Gradient::new(vec![
+            GradientStop { position: 0.0, color: rgb(base[0]) },
+            GradientStop { position: 1.0, color: rgb(base[1]) },
+        ]) {
+            fill_rect_linear_gradient_parallel(
+                &mut self.fb,
+                Rect::new(0, 0, screen_w, screen_h),
+                Vector::new(0.0, 0.0),
+                Vector::new(0.0, screen_h as f32),
+                &gradient,
+            );
+        }
 
         let top = Color::rgba(r, g, b, if dark { 42 } else { 30 });
         let transparent = Color::rgba(r, g, b, 0);
