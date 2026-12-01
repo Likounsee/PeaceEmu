@@ -129,16 +129,16 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
 
     // touches : flèches, touches de fonction et modificateurs
     let press = |input: ghostengine::InputState| crate::backend::pressed_key(&input);
-    assert_eq!(press(ghostengine::InputState { up_pressed: true, ..Default::default() }), Some(egui::Key::ArrowUp));
-    assert_eq!(press(ghostengine::InputState { function_key: Some(5), ..Default::default() }), Some(egui::Key::F5));
+    assert_eq!(press(ghostengine::InputState { left_pressed: true, ..Default::default() }), Some(egui::Key::ArrowLeft));
+    assert_eq!(press(ghostengine::InputState { enter_pressed: true, ..Default::default() }), Some(egui::Key::Enter));
     app.apply(Action::Capture(4));
     app.keyboard(&ghostengine::InputState { shift_down: true, ..Default::default() });
     app.language = "fr".into();
     assert_eq!(app.key_label(4), "Maj");
     app.keyboard(&ghostengine::InputState::default());
     app.apply(Action::Capture(0));
-    app.keyboard(&ghostengine::InputState { function_key: Some(2), ..Default::default() });
-    assert_eq!(app.key_label(0), "F2");
+    app.keyboard(&ghostengine::InputState { shortcut_keys: vec!['b'], ..Default::default() });
+    assert_eq!(app.key_label(0), "B");
     app.apply(Action::ResetKeys);
     assert_eq!(app.key_label(0), "↑");
 
