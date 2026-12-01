@@ -246,7 +246,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return HostRunControl::Exit;
         }
         if dirty {
-            pages::render(&mut canvas, &mut app);
+            pages::render(&mut *canvas, &mut *app);
             // La plupart des fenêtres utilisent la résolution native du canvas :
             // ne pas créer de seconde copie de 5,76 Mo dans ce cas.
             if ow != W || oh != H {
