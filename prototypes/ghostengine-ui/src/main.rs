@@ -246,6 +246,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             app.shutdown();
             return HostRunControl::Exit;
         }
+        let mut rendered = false;
         if dirty {
             pages::render(&mut *canvas, &mut *app);
             // La plupart des fenêtres utilisent la résolution native du canvas :
@@ -262,16 +263,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // Ne pas recopier 5,76 Mo à chaque événement souris ou tick sans changement.
             canvas.present(out, Rect::new(dx, dy, dw, dh));
             dirty = false;
+            rendered = true;
         }
         if app.busy() || canvas.has_pending_covers() {
             // Les sessions NES tournent dans un processus séparé. Dix sondages/s
             // suffisent pour actualiser leur état sans présenter une image inchangée.
-            if dirty {
+            if rendered {
                 HostRunControl::RedrawAfter(Duration::from_millis(100))
             } else {
                 HostRunControl::RedrawAfterWithoutPresent(Duration::from_millis(100))
             }
-        } else if dirty {
+        } else if rendered {
             HostRunControl::Wait
         } else {
             HostRunControl::WaitWithoutPresent
