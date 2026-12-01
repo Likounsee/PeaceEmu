@@ -257,20 +257,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             let mut rendered = false;
             if dirty {
+                let native_size = ow == W && oh == H;
+                if native_size {
+                    // Le framebuffer hôte devient temporairement le framebuffer de travail :
+                    // un échange O(1) remplace la copie complète de 5,76 Mo.
+                    std::mem::swap(&mut canvas.fb, out);
+                }
                 pages::render(&mut *canvas, &mut *app);
-                // La plupart des fenêtres utilisent la résolution native du canvas :
-                // ne pas créer de seconde copie de 5,76 Mo dans ce cas.
-                if ow != W || oh != H {
+                if native_size {
+                    std::mem::swap(&mut canvas.fb, out);
+                } else {
                     if let Err(error) = canvas.sync_present_texture() {
                         eprintln!("Failed to refresh UI presentation texture: {error}");
                     }
-                }
-                if ow != W || oh != H {
                     out.clear(Color::BLACK);
+                    canvas.present(out, Rect::new(dx, dy, dw, dh));
                 }
-                // Le framebuffer natif conserve son contenu entre deux callbacks.
-                // Ne pas recopier 5,76 Mo à chaque événement souris ou tick sans changement.
-                canvas.present(out, Rect::new(dx, dy, dw, dh));
                 dirty = false;
                 rendered = true;
             }
