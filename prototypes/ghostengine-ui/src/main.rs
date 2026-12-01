@@ -70,15 +70,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some(i) => Some(args.get(i + 1).ok_or("--config attend un chemin")?.into()),
         None => preferences::config_file_path(),
     };
-    let mut app = Backend::new(config);
-    let mut canvas = Canvas::new()?;
-    // comme l'application actuelle : vérification discrète au démarrage
-    app.updates.start_check();
+    // Initialisation hors du thread UI : l'ouverture de la fenêtre ne doit pas
+    // attendre la lecture des préférences, l'indexation de la bibliothèque et les polices.
+    let (init_tx, init_rx) = std::sync::mpsc::channel();
+    std::thread::Builder::new()
+        .name("peaceemu-startup".into())
+        .spawn(move || {
+            let result = Canvas::new()
+                .map(|canvas| (Backend::new(config), canvas))
+                .map_err(|error| error.to_string());
+            let _ = init_tx.send(result);
+        })?;
+    let mut initialized: Option<(Backend, Canvas)> = None;
     let mut dirty = true;
     // GhostEngine expose actuellement le titre, les dimensions et le redimensionnement.
     // Le plein écran et l'icône attendent une extension de son API native.
     let window = HostWindowConfig::new("PeaceEmu", W, H);
     NativeWindowSurface::run_with_config_control(window, move |out, events, clipboard| {
+        if initialized.is_none() {
+            match init_rx.try_recv() {
+                Ok(Ok((mut backend, canvas))) => {
+                    // La vérification réseau reste asynchrone et démarre après l'UI.
+                    backend.updates.start_check();
+                    initialized = Some((backend, canvas));
+                    dirty = true;
+                }
+                Ok(Err(error)) => {
+                    eprintln!("PeaceEmu initialization failed: {error}");
+                    return HostRunControl::Exit;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    out.clear(Color::rgb(15, 18, 23));
+                    return HostRunControl::RedrawAfter(Duration::from_millis(16));
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    eprintln!("PeaceEmu initialization worker stopped unexpectedly");
+                    return HostRunControl::Exit;
+                }
+            }
+        }
+        let (app, canvas) = initialized.as_mut().expect("initialization was checked");
         let mut inputs = Vec::new();
         let mut close = false;
         for event in events {
