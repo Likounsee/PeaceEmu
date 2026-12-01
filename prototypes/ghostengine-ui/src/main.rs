@@ -75,11 +75,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // comme l'application actuelle : vérification discrète au démarrage
     app.updates.start_check();
     let mut dirty = true;
-    // plein écran au démarrage, F11 et Alt+Entrée, icône : comme l'application actuelle
-    let mut window = HostWindowConfig::new("PeaceEmu", W, H);
-    window.fullscreen = true;
-    window.fullscreen_hotkeys = true;
-    window.icon = Some(window_icon()?);
+    // GhostEngine expose actuellement le titre, les dimensions et le redimensionnement.
+    // Le plein écran et l'icône attendent une extension de son API native.
+    let window = HostWindowConfig::new("PeaceEmu", W, H);
     NativeWindowSurface::run_with_config_control(window, move |out, events, clipboard| {
         let mut inputs = Vec::new();
         let mut close = false;
