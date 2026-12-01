@@ -194,7 +194,8 @@ fn console_of(extension: &str) -> String {
 
 impl Backend {
     pub fn new(config: Option<PathBuf>) -> Self {
-        let _profile_scope = ghostengine::ProfileScope::new("backend::new", file!(), line!(), module_path!());
+        let _profile_scope =
+            ghostengine::ProfileScope::new("backend::new", file!(), line!(), module_path!());
         let host = HostRuntime::new(HostRuntimeConfig::default())
             .expect("configuration d'hôte par défaut");
         let mut app = Self {
@@ -303,7 +304,12 @@ impl Backend {
     }
 
     fn refresh(&mut self) {
-        let _profile_scope = ghostengine::ProfileScope::new("backend::refresh", file!(), line!(), module_path!());
+        let _profile_scope = ghostengine::ProfileScope::new(
+            "backend::refresh",
+            file!(),
+            line!(),
+            module_path!(),
+        );
         self.games = self
             .controller
             .library()
@@ -1105,7 +1111,8 @@ impl Backend {
 
     /// Lit les messages des modules et des tâches ; vrai s'il faut redessiner.
     pub fn tick(&mut self) -> bool {
-        let _profile_scope = ghostengine::ProfileScope::new("backend::tick", file!(), line!(), module_path!());
+        let _profile_scope =
+            ghostengine::ProfileScope::new("backend::tick", file!(), line!(), module_path!());
         let mut changed = false;
         for session in &mut self.sessions {
             while let Ok(event) = session.events.try_recv() {
