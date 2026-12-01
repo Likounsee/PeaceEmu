@@ -112,8 +112,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         if app.is_none() {
             let canvas = canvas
-            .as_mut()
-            .expect("graphics initialization was checked");
+                .as_mut()
+                .expect("graphics initialization was checked");
             let (ow, oh) = (out.width().max(1), out.height().max(1));
             let scale = (ow as f32 / W as f32).min(oh as f32 / H as f32);
             let (dw, dh) = (
@@ -153,7 +153,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             dirty = true;
         }
         let app = app.as_mut().expect("backend initialization was checked");
-        let canvas = canvas.as_mut().expect("graphics initialization was checked");
+        let canvas = canvas
+            .as_mut()
+            .expect("graphics initialization was checked");
         let mut inputs = Vec::new();
         let mut close = false;
         for event in events {
