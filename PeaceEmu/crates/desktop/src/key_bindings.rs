@@ -1,6 +1,6 @@
 //! User-configurable desktop keyboard bindings.
 
-use eframe::egui;
+use egui;
 use emulation_core::core_io::InputControl;
 use std::{fs, path::Path};
 
