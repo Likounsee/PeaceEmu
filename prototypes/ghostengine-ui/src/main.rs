@@ -241,7 +241,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             app.apply(action);
                             if matches!(action, Action::AccentSvPicker | Action::AccentHuePicker) {
                                 accent_drag = Some(action);
-                                dirty |= app.update_accent_picker(action, x, y);
+                                let _ = app.update_accent_picker(action, x, y);
                             }
                             dirty = true;
                         }
