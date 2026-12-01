@@ -825,10 +825,10 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     for (i, [r, g, b]) in ACCENTS.into_iter().enumerate() {
         let cx = x + 28 + i as i32 * 60;
         if app.accent == [r, g, b] {
-            c.bx(cx - 4, top + 172, 52, 52, 26, t.fg);
+            c.bx(cx - 4, top + 60, 52, 52, 26, t.fg);
         }
-        c.bx(cx, top + 176, 44, 44, 22, Color::rgb(r, g, b));
-        c.hit(cx, top + 176, 44, 44, Action::Accent(i));
+        c.bx(cx, top + 64, 44, 44, 22, Color::rgb(r, g, b));
+        c.hit(cx, top + 64, 44, 44, Action::Accent(i));
     }
     let hex = if app.typing == Typing::Hex {
         format!("{}|", app.edit)
@@ -844,7 +844,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     button(
         c,
         t,
-        (x + 400, top + 177, 260),
+        (x + 400, top + 65, 260),
         &hex,
         app.typing == Typing::Hex,
         Some(Action::HexAccent),
