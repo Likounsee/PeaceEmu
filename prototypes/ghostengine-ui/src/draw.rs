@@ -119,7 +119,7 @@ impl Canvas {
             let mut low = 0usize;
             let mut high = boundaries.len().saturating_sub(1);
             while low < high {
-                let middle = low + (high - low + 1) / 2;
+                let middle = low + (high - low).div_ceil(2);
                 let candidate = format!("{}…", &shown[..boundaries[middle]]);
                 if self.width(&candidate, size, weight) <= max as f32 {
                     low = middle;
