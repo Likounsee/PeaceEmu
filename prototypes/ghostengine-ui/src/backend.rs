@@ -253,11 +253,16 @@ impl Backend {
             app.message = "Aucun dossier de configuration : rien ne sera enregistré.".into();
             return app;
         };
+        let legacy_light_style = std::fs::read_to_string(style_path(&path))
+            .ok()
+            .and_then(|s| s.trim().parse::<usize>().ok())
+            == Some(2);
         if let Some(style) = std::fs::read_to_string(style_path(&path))
             .ok()
             .and_then(|s| s.trim().parse::<usize>().ok())
         {
-            app.style = style.min(2);
+            // L'ancien style 2 était le doublon clair du style Console.
+            app.style = if style == 2 { 0 } else { style.min(1) };
         }
         match preferences::load_preferences(&path) {
             Ok(Some(saved)) => {
@@ -284,6 +289,12 @@ impl Backend {
                 app.can_save = false;
                 app.message =
                     format!("Préférences illisibles ({error}). Elles ne seront pas modifiées.");
+            }
+        }
+        if legacy_light_style {
+            app.dark = false;
+            if let Err(error) = std::fs::write(style_path(&path), "0") {
+                app.message = format!("Style non migré : {error}");
             }
         }
         app.refresh();
@@ -691,9 +702,9 @@ impl Backend {
                 self.save();
             }
             Action::Dark(dark) => {
+                // La luminosité est indépendante de la disposition choisie.
                 self.dark = dark;
                 self.save();
-                self.apply(Action::Style(if dark { 1 } else { 2 }));
             }
             Action::TurboSet(tenths) => {
                 self.turbo_speed = f32::from(tenths.clamp(5, 40)) / 10.0;
