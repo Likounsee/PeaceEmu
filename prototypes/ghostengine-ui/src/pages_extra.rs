@@ -875,24 +875,26 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         320,
     );
 
-    // Sélecteur saturation/luminosité à deux axes, identique au principe d'Amethys.
-    // Cadre discret, puis surface HSV : même hiérarchie visuelle qu'Amethys.
+    // Surface HSV : la couleur de base forme un cadre arrondi visible,
+    // tandis que les deux dégradés restent légèrement à l'intérieur du cadre.
+    // Cela évite que le remplissage rectangulaire des dégradés déborde sur
+    // les quatre coins arrondis du sélecteur.
     c.bx(px - 1, py - 1, plane_w + 2, plane_h + 2, 9, t.inner);
-    c.bx(
-        px,
-        py,
-        plane_w,
-        plane_h,
-        8,
-        Color::rgb(hue_color[0], hue_color[1], hue_color[2]),
+    c.bx(px, py, plane_w, plane_h, 8, Color::rgb(hue_color[0], hue_color[1], hue_color[2]));
+    const GRADIENT_INSET: i32 = 3;
+    let gradient_area = (
+        px + GRADIENT_INSET,
+        py + GRADIENT_INSET,
+        plane_w - (GRADIENT_INSET as u32 * 2),
+        plane_h - (GRADIENT_INSET as u32 * 2),
     );
     c.gradient_stops(
-        (px, py, plane_w, plane_h),
+        gradient_area,
         &[(0.0, Color::WHITE), (1.0, Color::rgba(255, 255, 255, 0))],
         true,
     );
     c.gradient_stops(
-        (px, py, plane_w, plane_h),
+        gradient_area,
         &[(0.0, Color::rgba(0, 0, 0, 0)), (1.0, Color::BLACK)],
         false,
     );
@@ -1071,7 +1073,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     button(
         c,
         t,
-        (x + 350, top + 430, 300),
+        (x + 28, top + 430, 300),
         "Rétablir les valeurs par défaut",
         false,
         Some(Action::ResetAppearance),
