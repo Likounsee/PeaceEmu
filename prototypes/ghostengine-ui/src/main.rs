@@ -156,6 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let canvas = canvas
             .as_mut()
             .expect("graphics initialization was checked");
+        dirty |= canvas.poll_cover_reads();
         let mut inputs = Vec::new();
         let mut close = false;
         for event in events {
@@ -260,7 +261,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             out.clear(Color::BLACK);
         }
         canvas.present(out, Rect::new(dx, dy, dw, dh));
-        if app.busy() {
+        if app.busy() || canvas.has_pending_covers() {
             // Le backend doit continuer à sonder les tâches et sessions, mais
             // 20 images/s suffisent à actualiser leur état sans saturer le CPU.
             HostRunControl::RedrawAfter(Duration::from_millis(50))
