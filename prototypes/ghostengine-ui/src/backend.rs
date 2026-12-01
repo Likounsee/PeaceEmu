@@ -32,7 +32,6 @@ pub const NES_ACTIONS: [usize; 8] = [0, 1, 2, 3, 4, 5, 8, 9];
 pub enum Page {
     Home,
     Library,
-    Game,
     Sessions,
     Systems,
     Settings,
@@ -549,7 +548,7 @@ impl Backend {
                 }
             }
             Action::Scroll(direction) => {
-                if matches!(self.page, Page::Game | Page::Sessions) {
+                if self.page == Page::Sessions {
                     self.scroll = if direction > 0 {
                         (self.scroll + 1).min(self.sessions.len().saturating_sub(3))
                     } else {
@@ -1023,7 +1022,7 @@ impl Backend {
                 } else {
                     self.message = "Module NES démarré.".into();
                 }
-                self.page = Page::Game;
+                self.page = Page::Sessions;
                 self.refresh();
             }
             Err(error) => {
