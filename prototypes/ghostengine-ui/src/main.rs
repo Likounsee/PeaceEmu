@@ -224,8 +224,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 if clicked {
                     if let Some(p) = input.mouse_position {
-                        let x = canvas.to_logical(p.x, p.y).0;
-                        let y = canvas.to_logical(p.x, p.y).1;
+                        let (x, y) = canvas.to_logical(p.x as f32, p.y as f32);
                         if let Some(action) = canvas.hit_at(x, y) {
                             app.apply(action);
                             if matches!(action, Action::AccentSvPicker | Action::AccentHuePicker) {
@@ -238,16 +237,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 if input.left_mouse_down {
                     if let (Some(action), Some(p)) = (accent_drag, input.mouse_position) {
-                        let x = canvas.to_logical(p.x, p.y).0;
-                        let y = canvas.to_logical(p.x, p.y).1;
+                        let (x, y) = canvas.to_logical(p.x as f32, p.y as f32);
                         dirty |= app.update_accent_picker(action, x, y);
                     }
                 }
                 if input.left_mouse_released {
                     if let Some(action) = accent_drag.take() {
                         if let Some(p) = input.mouse_position {
-                            let x = canvas.to_logical(p.x, p.y).0;
-                            let y = canvas.to_logical(p.x, p.y).1;
+                            let (x, y) = canvas.to_logical(p.x as f32, p.y as f32);
                             let _ = app.update_accent_picker(action, x, y);
                         }
                         app.apply(Action::CommitAccentPicker);
