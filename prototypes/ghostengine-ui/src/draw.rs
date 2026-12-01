@@ -129,10 +129,20 @@ impl Canvas {
     pub fn bx(&mut self, x: i32, y: i32, w: u32, h: u32, radius: u32, color: Color) {
         if color.a == 255 {
             // Les surfaces opaques utilisent le remplissage scanline rapide.
-            fill_rounded_rect(&mut self.fb, self.scaled_rect(x, y, w, h), (radius as f32 * self.scale).round() as u32, color);
+            fill_rounded_rect(
+                &mut self.fb,
+                self.scaled_rect(x, y, w, h),
+                (radius as f32 * self.scale).round() as u32,
+                color,
+            );
         } else {
             // Les couleurs translucides conservent le compositing alpha et l'AA.
-            fill_rounded_rect_aa(&mut self.fb, self.scaled_rect(x, y, w, h), (radius as f32 * self.scale).round() as u32, color);
+            fill_rounded_rect_aa(
+                &mut self.fb,
+                self.scaled_rect(x, y, w, h),
+                (radius as f32 * self.scale).round() as u32,
+                color,
+            );
         }
     }
     pub fn width(&self, text: &str, size: f32, weight: Weight) -> f32 {
@@ -280,7 +290,8 @@ impl Canvas {
         // Une seule entrée évite d'accumuler plusieurs framebuffers complets
         // lorsque l'utilisateur fait glisser le sélecteur de couleur.
         self.background_cache.clear();
-        self.fb.clear(if dark { rgb(0x05090f) } else { rgb(0xf4f7f5) });
+        self.fb
+            .clear(if dark { rgb(0x05090f) } else { rgb(0xf4f7f5) });
         let (screen_w, screen_h) = (self.fb.width(), self.fb.height());
         let base = if dark {
             [0x0e3a4a, 0x05090f]
@@ -288,8 +299,14 @@ impl Canvas {
             [0xe7f0ed, 0xf4f7f5]
         };
         if let Ok(gradient) = Gradient::new(vec![
-            GradientStop { position: 0.0, color: rgb(base[0]) },
-            GradientStop { position: 1.0, color: rgb(base[1]) },
+            GradientStop {
+                position: 0.0,
+                color: rgb(base[0]),
+            },
+            GradientStop {
+                position: 1.0,
+                color: rgb(base[1]),
+            },
         ]) {
             fill_rect_linear_gradient_parallel(
                 &mut self.fb,
@@ -336,7 +353,10 @@ impl Canvas {
                 fill_rect_radial_gradient_parallel(
                     fb,
                     Rect::new(0, 0, screen_w, screen_h),
-                    Vector::new(cx as f32 * self.scale + self.offset_x as f32, cy as f32 * self.scale + self.offset_y as f32),
+                    Vector::new(
+                        cx as f32 * self.scale + self.offset_x as f32,
+                        cy as f32 * self.scale + self.offset_y as f32,
+                    ),
                     radius * self.scale,
                     &gradient,
                 );
@@ -429,7 +449,11 @@ impl Canvas {
     /// Prépare la texture uniquement pour les fenêtres redimensionnées.
     /// À la taille native, la présentation copie directement le framebuffer.
     pub fn sync_present_texture(&mut self) -> Result<(), TextureError> {
-        self.present_texture = Some(Texture::try_from_pixels(self.fb.width(), self.fb.height(), self.fb.pixels())?);
+        self.present_texture = Some(Texture::try_from_pixels(
+            self.fb.width(),
+            self.fb.height(),
+            self.fb.pixels(),
+        )?);
         Ok(())
     }
 
