@@ -93,6 +93,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut app: Option<Backend> = None;
     let mut splash_rendered = false;
     let mut dirty = true;
+    let mut accent_drag: Option<Action> = None;
     // GhostEngine expose actuellement le titre, les dimensions et le redimensionnement.
     // Le plein écran et l'icône attendent une extension de son API native.
     let window = HostWindowConfig::new("PeaceEmu", W, H);
@@ -231,9 +232,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let y = ((p.y as f32 - dy as f32) / k) as i32;
                         if let Some(action) = canvas.hit_at(x, y) {
                             app.apply(action);
-                            // A click outside an interactive element does not redraw the page.
+                            if matches!(action, Action::AccentSvPicker | Action::AccentHuePicker) {
+                                accent_drag = Some(action);
+                                dirty |= app.update_accent_picker(action, x, y);
+                            }
                             dirty = true;
                         }
+                    }
+                }
+                if input.left_mouse_down {
+                    if let (Some(action), Some(p)) = (accent_drag, input.mouse_position) {
+                        let x = ((p.x as f32 - dx as f32) / k) as i32;
+                        let y = ((p.y as f32 - dy as f32) / k) as i32;
+                        dirty |= app.update_accent_picker(action, x, y);
+                    }
+                }
+                if input.left_mouse_released {
+                    if let (Some(action), Some(p)) = (accent_drag.take(), input.mouse_position) {
+                        let x = ((p.x as f32 - dx as f32) / k) as i32;
+                        let y = ((p.y as f32 - dy as f32) / k) as i32;
+                        let _ = app.update_accent_picker(action, x, y);
+                        app.apply(Action::CommitAccentPicker);
+                        dirty = true;
                     }
                 }
             }
