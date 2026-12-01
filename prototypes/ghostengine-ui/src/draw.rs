@@ -3,7 +3,8 @@
 use crate::backend::Action;
 use ghostengine::*;
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::path::{Path, PathBuf};
 
 pub const W: u32 = 1600;
@@ -34,6 +35,10 @@ pub struct Canvas {
     bird: Texture,
     pub hits: Vec<(Rect, Action)>,
     covers: HashMap<PathBuf, Option<Texture>>,
+    pending_covers: HashSet<PathBuf>,
+    cover_requests: Sender<PathBuf>,
+    cover_results: Receiver<(PathBuf, Option<Vec<u8>>)>,
+    background_cache: HashMap<(usize, bool), Vec<Color>>,
     present_texture: Option<Texture>,
     measure_cache: RefCell<HashMap<(String, u32, usize), f32>>,
     pub english: bool,
@@ -41,6 +46,19 @@ pub struct Canvas {
 
 impl Canvas {
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
+        // Les lectures de jaquettes ne doivent jamais bloquer le thread UI.
+        let (cover_requests, request_rx) = mpsc::channel::<PathBuf>();
+        let (result_tx, cover_results) = mpsc::channel::<(PathBuf, Option<Vec<u8>>)>();
+        std::thread::Builder::new()
+            .name("peaceemu-cover-io".into())
+            .spawn(move || {
+                while let Ok(path) = request_rx.recv() {
+                    let bytes = std::fs::read(&path).ok();
+                    if result_tx.send((path, bytes)).is_err() {
+                        break;
+                    }
+                }
+            })?;
         Ok(Self {
             fb: Framebuffer::new(W, H, Color::BLACK)?,
             fonts: [
@@ -52,6 +70,10 @@ impl Canvas {
                 .map_err(|e| format!("logo : {e}"))?,
             hits: vec![],
             covers: HashMap::new(),
+            pending_covers: HashSet::new(),
+            cover_requests,
+            cover_results,
+            background_cache: HashMap::new(),
             present_texture: None,
             measure_cache: RefCell::new(HashMap::new()),
             english: false,
@@ -171,16 +193,38 @@ impl Canvas {
             );
         }
     }
+
+    /// Calcule chaque fond dégradé une seule fois, puis restaure ses pixels.
+    pub fn gradient_cached(&mut self, key: (usize, bool), from: u32, to: u32) {
+        if let Some(pixels) = self.background_cache.get(&key) {
+            let _ = self.fb.copy_pixels_from(pixels);
+            return;
+        }
+        self.gradient((0, 0, W, H), from, to);
+        self.background_cache.insert(key, self.fb.pixels().to_vec());
+    }
+
+    /// Récupère au plus une jaquette terminée par callback pour borner le coût UI.
+    pub fn poll_cover_reads(&mut self) -> bool {
+        match self.cover_results.try_recv() {
+            Ok((path, bytes)) => {
+                self.pending_covers.remove(&path);
+                let texture = bytes.and_then(|bytes| decode_texture(&bytes).ok());
+                self.covers.insert(path, texture);
+                true
+            }
+            Err(TryRecvError::Empty | TryRecvError::Disconnected) => false,
+        }
+    }
+
+    pub fn has_pending_covers(&self) -> bool {
+        !self.pending_covers.is_empty()
+    }
     /// Jaquette de l'utilisateur si elle existe, sinon carte colorée avec initiales.
     pub fn cover(&mut self, area: (i32, i32, u32, u32), image: Option<&Path>, title: &str) {
         let (x, y, w, h) = area;
         if let Some(path) = image {
-            let texture = self.covers.entry(path.to_path_buf()).or_insert_with(|| {
-                std::fs::read(path)
-                    .ok()
-                    .and_then(|bytes| decode_texture(&bytes).ok())
-            });
-            if let Some(texture) = texture {
+            if let Some(Some(texture)) = self.covers.get(path) {
                 draw_texture_clipped(
                     &mut self.fb,
                     texture,
@@ -189,6 +233,15 @@ impl Canvas {
                     Rect::new(0, 0, W, H),
                 );
                 return;
+            }
+            if !self.covers.contains_key(path) {
+                let key = path.to_path_buf();
+                if self.pending_covers.insert(key.clone())
+                    && self.cover_requests.send(key.clone()).is_err()
+                {
+                    self.pending_covers.remove(&key);
+                    self.covers.insert(key, None);
+                }
             }
         }
         const COLORS: [u32; 8] = [
