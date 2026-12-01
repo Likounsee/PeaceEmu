@@ -2,6 +2,7 @@
 
 use crate::backend::Action;
 use ghostengine::*;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -34,6 +35,7 @@ pub struct Canvas {
     pub hits: Vec<(Rect, Action)>,
     covers: HashMap<PathBuf, Option<Texture>>,
     present_texture: Option<Texture>,
+    measure_cache: RefCell<HashMap<(String, u32, usize), f32>>,
     pub english: bool,
 }
 
@@ -51,6 +53,7 @@ impl Canvas {
             hits: vec![],
             covers: HashMap::new(),
             present_texture: None,
+            measure_cache: RefCell::new(HashMap::new()),
             english: false,
         })
     }
@@ -73,7 +76,17 @@ impl Canvas {
         fill_rounded_rect_aa(&mut self.fb, rect(x, y, w, h), radius, color);
     }
     pub fn width(&self, text: &str, size: f32, weight: Weight) -> f32 {
-        self.fonts[weight as usize].measure(text, size).width
+        let key = (text.to_owned(), size.to_bits(), weight as usize);
+        if let Some(width) = self.measure_cache.borrow().get(&key).copied() {
+            return width;
+        }
+        let width = self.fonts[weight as usize].measure(text, size).width;
+        let mut cache = self.measure_cache.borrow_mut();
+        if cache.len() >= 4096 {
+            cache.clear();
+        }
+        cache.insert(key, width);
+        width
     }
     /// Texte tronqué avec une ellipse au-delà de `max` pixels.
     #[allow(clippy::too_many_arguments)]
