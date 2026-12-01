@@ -886,18 +886,12 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     );
     c.gradient_stops(
         (px, py, plane_w, plane_h),
-        &[
-            (0.0, Color::WHITE),
-            (1.0, Color::rgba(255, 255, 255, 0)),
-        ],
+        &[(0.0, Color::WHITE), (1.0, Color::rgba(255, 255, 255, 0))],
         true,
     );
     c.gradient_stops(
         (px, py, plane_w, plane_h),
-        &[
-            (0.0, Color::rgba(0, 0, 0, 0)),
-            (1.0, Color::BLACK),
-        ],
+        &[(0.0, Color::rgba(0, 0, 0, 0)), (1.0, Color::BLACK)],
         false,
     );
     let mx = px + (saturation * (plane_w - 1) as f32).round() as i32;
