@@ -178,7 +178,8 @@ impl Canvas {
         horizontal: bool,
     ) {
         let (x, y, w, h) = area;
-        let gradient_stops = stops.iter()
+        let gradient_stops = stops
+            .iter()
             .map(|&(position, color)| GradientStop { position, color })
             .collect();
         if let Ok(gradient) = Gradient::new(gradient_stops) {
@@ -188,9 +189,11 @@ impl Canvas {
                 (x as f32, (y + h as i32) as f32)
             };
             fill_rect_linear_gradient_parallel(
-                &mut self.fb, rect(x, y, w, h),
+                &mut self.fb,
+                rect(x, y, w, h),
                 Vector::new(x as f32, y as f32),
-                Vector::new(end_x, end_y), &gradient,
+                Vector::new(end_x, end_y),
+                &gradient,
             );
         }
     }
