@@ -258,7 +258,7 @@ pub enum CoreEvent {
 }
 
 /// Lifecycle and execution contract implemented by a concrete emulation core.
-pub trait EmulationCore: Send {
+pub trait EmulationCore {
     /// Returns immutable metadata for this implementation.
     fn descriptor(&self) -> CoreDescriptor;
 
