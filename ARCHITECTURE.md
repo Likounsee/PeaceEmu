@@ -53,11 +53,11 @@ Located in `PeaceEmu/crates/app`, this crate keeps application state independent
 
 ### `desktop-app` — GhostEngine frontend
 
-The desktop package and executable are defined by `PeaceEmu/crates/desktop/Cargo.toml`, but its active binary entry point is `prototypes/ghostengine-ui/src/main.rs`. The GhostEngine frontend provides the home, library, sessions, systems/modules and settings screens, and handles native input, window lifecycle and presentation. `egui` is retained only for the keyboard-key data type used by shared legacy helpers through `eframe-shim`; it does not render the interface.
+The desktop package and executable are defined by `PeaceEmu/crates/desktop/Cargo.toml`, but its active binary entry point is `prototypes/ghostengine-ui/src/main.rs`. The GhostEngine frontend provides the home, library, sessions, systems/modules and settings screens, and handles native input, window lifecycle and presentation. The active desktop dependency graph contains neither `eframe` nor `egui`. Keyboard bindings use a PeaceEmu-owned key type.
 
 The GhostEngine frontend currently has its own presentation/backend adapter in `prototypes/ghostengine-ui/src/backend.rs`. It reuses selected persistence, keyboard, cover, validation-history and NES module-management code from `PeaceEmu/crates/desktop/src`. This is an integration step, not yet a complete extraction of all application behavior into `host-app`; feature parity and backend consolidation remain follow-up work.
 
-The desktop crate has its own `Cargo.toml` and is intentionally excluded from the shared workspace membership. Its manifest is required; it is not a duplicate of the workspace manifest.
+The desktop crate has its own `Cargo.toml` and is intentionally excluded from the shared workspace membership. Automatic binary discovery is disabled so the retired egui entry point is not compiled alongside the GhostEngine executable.
 
 ### Windows helper crates
 
