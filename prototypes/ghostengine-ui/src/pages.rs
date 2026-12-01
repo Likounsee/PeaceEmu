@@ -156,8 +156,8 @@ pub fn rows(
 
 fn shell(c: &mut Canvas, app: &Backend, t: Theme) {
     match (app.style, app.dark) {
-        (0, true) => c.gradient((0, 0, W, H), 0x0e3a4a, 0x05090f),
-        (0, false) => c.gradient((0, 0, W, H), 0xe7f0ed, 0xf4f7f5),
+        (0, true) => c.gradient_cached((0, true), 0x0e3a4a, 0x05090f),
+        (0, false) => c.gradient_cached((0, false), 0xe7f0ed, 0xf4f7f5),
         (_, true) => {
             c.fb.clear(rgb(0x0f1217));
             c.bx(0, 0, 248, H, 0, rgb(0x151a21));
