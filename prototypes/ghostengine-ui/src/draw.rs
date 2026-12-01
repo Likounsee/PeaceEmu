@@ -230,5 +230,4 @@ impl Canvas {
             draw_texture_clipped(out, texture, destination, TextureFilter::Nearest, clip);
         }
     }
-
 }
