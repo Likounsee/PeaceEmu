@@ -871,7 +871,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     c.text(
         x + 28,
         top + 266,
-        "Thème (clair = style épuré, sombre = bureau)",
+        "Luminosité du thème",
         17.0,
         Medium,
         t.fg,
