@@ -84,7 +84,6 @@ pub enum Action {
     DownloadUpdate,
     InstallUpdate,
     DismissUpdate,
-    ShowUpdate,
     CopyNotes,
 }
 
@@ -375,7 +374,7 @@ impl Backend {
                     game.title.to_lowercase(),
                     game.path.to_string_lossy().to_lowercase(),
                 );
-                wanted.map_or(true, |c| *c == game.console)
+                wanted.is_none_or(|c| *c == game.console)
                     && terms
                         .iter()
                         .all(|term| title.contains(term) || path.contains(term))
@@ -650,11 +649,6 @@ impl Backend {
             Action::DismissUpdate => {
                 self.updates.prompt = false;
                 self.install_after_download = false;
-            }
-            Action::ShowUpdate => {
-                self.updates.prompt = false;
-                self.page = Page::Settings;
-                self.tab = 3;
             }
             Action::CopyNotes => {
                 if let Some(url) = self
