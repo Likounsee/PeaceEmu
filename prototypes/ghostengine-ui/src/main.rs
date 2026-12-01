@@ -111,8 +111,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let y = ((p.y as f32 - dy as f32) / k) as i32;
                     if let Some(action) = canvas.hit_at(x, y) {
                         app.apply(action);
-                        // les zones cliquables doivent suivre la nouvelle page
-                        pages::render(&mut canvas, &mut app);
+                        // Rendering is batched through the dirty path below.
                     }
                 }
             }
@@ -137,12 +136,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         if dirty {
             pages::render(&mut canvas, &mut app);
+            if let Err(error) = canvas.sync_present_texture() {
+                eprintln!("Failed to refresh UI presentation texture: {error}");
+            }
             dirty = false;
         }
         out.clear(Color::BLACK);
         canvas.present(out, Rect::new(dx, dy, dw, dh));
         if app.busy() {
-            HostRunControl::RedrawAfter(Duration::from_millis(200))
+            HostRunControl::RedrawAfter(Duration::from_millis(16))
         } else {
             HostRunControl::Wait
         }
