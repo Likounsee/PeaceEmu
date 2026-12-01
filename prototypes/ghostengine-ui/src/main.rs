@@ -35,7 +35,7 @@ mod update;
 mod updates;
 
 use backend::{Action, Backend};
-use draw::{Canvas, H, W};
+use draw::{Canvas, Weight, H, W};
 use ghostengine::*;
 use std::time::Duration;
 
@@ -72,31 +72,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     // Initialisation hors du thread UI : l'ouverture de la fenêtre ne doit pas
     // attendre la lecture des préférences, l'indexation de la bibliothèque et les polices.
-    let (init_tx, init_rx) = std::sync::mpsc::channel();
+    let (canvas_tx, canvas_rx) = std::sync::mpsc::channel();
+    let (backend_tx, backend_rx) = std::sync::mpsc::channel();
     std::thread::Builder::new()
         .name("peaceemu-startup".into())
         .spawn(move || {
-            let result = Canvas::new()
-                .map(|canvas| (Backend::new(config), canvas))
-                .map_err(|error| error.to_string());
-            let _ = init_tx.send(result);
+            let canvas = match Canvas::new() {
+                Ok(canvas) => canvas,
+                Err(error) => {
+                    let _ = canvas_tx.send(Err(error.to_string()));
+                    return;
+                }
+            };
+            if canvas_tx.send(Ok(canvas)).is_err() {
+                return;
+            }
+            let _ = backend_tx.send(Backend::new(config));
         })?;
-    let mut initialized: Option<(Backend, Canvas)> = None;
+    let mut canvas: Option<Canvas> = None;
+    let mut app: Option<Backend> = None;
     let mut dirty = true;
     // GhostEngine expose actuellement le titre, les dimensions et le redimensionnement.
     // Le plein écran et l'icône attendent une extension de son API native.
     let window = HostWindowConfig::new("PeaceEmu", W, H);
     NativeWindowSurface::run_with_config_control(window, move |out, events, clipboard| {
-        if initialized.is_none() {
-            match init_rx.try_recv() {
-                Ok(Ok((mut backend, canvas))) => {
-                    // La vérification réseau reste asynchrone et démarre après l'UI.
-                    backend.updates.start_check();
-                    initialized = Some((backend, canvas));
-                    dirty = true;
-                }
+        if canvas.is_none() {
+            match canvas_rx.try_recv() {
+                Ok(Ok(ready_canvas)) => canvas = Some(ready_canvas),
                 Ok(Err(error)) => {
-                    eprintln!("PeaceEmu initialization failed: {error}");
+                    eprintln!("PeaceEmu graphics initialization failed: {error}");
                     return HostRunControl::Exit;
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => {
@@ -104,12 +108,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     return HostRunControl::RedrawAfter(Duration::from_millis(16));
                 }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    eprintln!("PeaceEmu initialization worker stopped unexpectedly");
+                    eprintln!("PeaceEmu graphics initialization worker stopped unexpectedly");
                     return HostRunControl::Exit;
                 }
             }
         }
-        let (app, canvas) = initialized.as_mut().expect("initialization was checked");
+        if app.is_none() {
+            match backend_rx.try_recv() {
+                Ok(mut ready_backend) => {
+                    // La vérification réseau reste asynchrone et démarre après l'UI.
+                    ready_backend.updates.start_check();
+                    app = Some(ready_backend);
+                    dirty = true;
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    eprintln!("PeaceEmu backend initialization worker stopped unexpectedly");
+                    return HostRunControl::Exit;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    let canvas = canvas.as_mut().expect("graphics initialization was checked");
+                    canvas.fb.clear(Color::rgb(15, 18, 23));
+                    let title = "Démarrage de PeaceEmu…";
+                    let width = canvas.width(title, 26.0, Weight::Medium);
+                    canvas.text(
+                        ((W as f32 - width) / 2.0) as i32,
+                        (H / 2) as i32,
+                        title,
+                        26.0,
+                        Weight::Medium,
+                        Color::rgb(230, 235, 242),
+                        W,
+                    );
+                    canvas.present(out, Rect::new(0, 0, out.width(), out.height()));
+                    return HostRunControl::RedrawAfter(Duration::from_millis(16));
+                }
+            }
+        }
+        let app = app.as_mut().expect("backend initialization was checked");
+        let canvas = canvas.as_mut().expect("graphics initialization was checked");
         let mut inputs = Vec::new();
         let mut close = false;
         for event in events {
