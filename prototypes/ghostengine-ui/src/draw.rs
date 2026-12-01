@@ -33,6 +33,7 @@ pub struct Canvas {
     bird: Texture,
     pub hits: Vec<(Rect, Action)>,
     covers: HashMap<PathBuf, Option<Texture>>,
+    present_texture: Option<Texture>,
     pub english: bool,
 }
 
@@ -49,6 +50,7 @@ impl Canvas {
                 .map_err(|e| format!("logo : {e}"))?,
             hits: vec![],
             covers: HashMap::new(),
+            present_texture: None,
             english: false,
         })
     }
@@ -180,10 +182,17 @@ impl Canvas {
             w,
         );
     }
+    /// Met à jour la texture de présentation uniquement après un nouveau rendu UI.
+    /// Évite une allocation et une copie de 5,76 Mio à chaque frame native.
+    pub fn sync_present_texture(&mut self) -> Result<(), TextureError> {
+        self.present_texture = Some(Texture::new(W, H, self.fb.pixels().to_vec())?);
+        Ok(())
+    }
+
     pub fn present(&self, out: &mut Framebuffer, destination: Rect) {
-        if let Ok(texture) = Texture::new(W, H, self.fb.pixels().to_vec()) {
+        if let Some(texture) = &self.present_texture {
             let clip = Rect::new(0, 0, out.width(), out.height());
-            draw_texture_clipped(out, &texture, destination, TextureFilter::Bilinear, clip);
+            draw_texture_clipped(out, texture, destination, TextureFilter::Bilinear, clip);
         }
     }
 }
