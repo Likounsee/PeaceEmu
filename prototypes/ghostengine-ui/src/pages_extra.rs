@@ -23,6 +23,7 @@ pub fn size_label(bytes: u64, english: bool) -> String {
 }
 
 /// Texte réparti sur plusieurs lignes ; renvoie le nombre de lignes.
+#[allow(clippy::too_many_arguments)]
 fn wrapped(
     c: &mut Canvas,
     x: i32,
