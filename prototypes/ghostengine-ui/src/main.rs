@@ -188,12 +188,45 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
         let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
         for input in inputs {
-            dirty = true;
+            // Le host envoie aussi un InputState après un simple mouvement de
+            // souris. Sans hover UI, cela ne change rien à l'écran : ne pas
+            // reconstruire toute la page pour ce type d'événement.
+            let keyboard_activity = !input.text_events.is_empty()
+                || !input.shortcut_keys.is_empty()
+                || !input.pressed_characters.is_empty()
+                || input.backspace_pressed
+                || input.delete_pressed
+                || input.left_pressed
+                || input.right_pressed
+                || input.home_pressed
+                || input.end_pressed
+                || input.page_up_pressed
+                || input.page_down_pressed
+                || input.enter_pressed
+                || input.space_pressed
+                || input.tab_pressed
+                || input.select_all_pressed
+                || input.copy_pressed
+                || input.cut_pressed
+                || input.paste_pressed
+                || input.escape_down
+                || input.up_pressed
+                || input.down_pressed
+                || input.insert_pressed
+                || input.function_key.is_some()
+                || (app.capture.is_some()
+                    && (input.control_down
+                        || input.alt_down
+                        || input.shift_down
+                        || input.super_down));
+            let clicked = input.left_mouse_pressed;
+            let scrolled = input.scroll_delta_y != 0;
+            dirty |= keyboard_activity || clicked || scrolled;
             app.keyboard(&input);
-            if input.scroll_delta_y != 0 {
+            if scrolled {
                 app.apply(Action::Scroll(input.scroll_delta_y.signum()));
             }
-            if input.left_mouse_pressed {
+            if clicked {
                 if let Some(p) = input.mouse_position {
                     let x = ((p.x as f32 - dx as f32) / k) as i32;
                     let y = ((p.y as f32 - dy as f32) / k) as i32;
