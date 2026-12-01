@@ -1012,23 +1012,48 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         Some(Action::Dark(true)),
     );
 
-    c.text(x + 28, top + 408, "Langue", 17.0, Medium, t.fg, 300);
+    c.text(x + 28, top + 408, "Langue de l’application", 17.0, Medium, t.fg, 300);
+    let language_names = [
+        ("fr", "Français"),
+        ("en", "English"),
+        ("es", "Español"),
+        ("de", "Deutsch"),
+        ("it", "Italiano"),
+        ("pt", "Português"),
+        ("nl", "Nederlands"),
+        ("pl", "Polski"),
+        ("ru", "Русский"),
+        ("ja", "日本語"),
+        ("ko", "한국어"),
+        ("zh-CN", "简体中文"),
+    ];
+    let current_language = language_names
+        .iter()
+        .find(|(code, _)| *code == app.language)
+        .map_or("Français", |(_, name)| *name);
+    c.bx(x + 28, top + 430, 300, 40, 8, t.inner);
+    c.text(x + 42, top + 456, current_language, 15.0, Medium, t.fg, 250);
+    c.text(x + 302, top + 456, if app.language_menu_open { "▴" } else { "▾" }, 16.0, Medium, t.dim, 20);
+    c.hit(x + 28, top + 430, 300, 40, Action::ToggleLanguageMenu);
+    if app.language_menu_open {
+        let menu_y = top + 474;
+        let row_height = 30;
+        let visible_count = language_names.len();
+        c.bx(x + 28, menu_y, 300, (visible_count as u32) * row_height as u32, 8, t.card);
+        for (index, (code, name)) in language_names.iter().enumerate() {
+            let row_y = menu_y + index as i32 * row_height;
+            let selected = app.language == *code;
+            if selected {
+                c.bx(x + 32, row_y + 1, 292, 28, 6, t.inner);
+            }
+            c.text(x + 44, row_y + 20, name, 14.0, if selected { Bold } else { Regular }, t.fg, 250);
+            c.hit(x + 32, row_y, 292, row_height as u32, Action::SetLanguage(index));
+        }
+    }
     button(
         c,
         t,
-        (x + 28, top + 430, 220),
-        if app.english() {
-            "English → Français"
-        } else {
-            "Français → English"
-        },
-        false,
-        Some(Action::Language),
-    );
-    button(
-        c,
-        t,
-        (x + 262, top + 430, 300),
+        (x + 350, top + 430, 300),
         "Rétablir les valeurs par défaut",
         false,
         Some(Action::ResetAppearance),
