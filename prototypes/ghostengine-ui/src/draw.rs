@@ -221,14 +221,63 @@ impl Canvas {
         }
     }
 
-    /// Calcule chaque fond dégradé une seule fois, puis restaure ses pixels.
-    pub fn gradient_cached(&mut self, key: (usize, bool), from: u32, to: u32) {
-        if let Some(pixels) = self.background_cache.get(&key) {
+    /// Fond sombre avec halo et dégradé d'accent, calculé une seule fois
+    /// pour la combinaison de thème/couleur courante.
+    pub fn accent_background_cached(&mut self, dark: bool, accent: [u8; 3]) {
+        let [r, g, b] = accent;
+        let key = ((r as usize) << 17)
+            | ((g as usize) << 9)
+            | ((b as usize) << 1)
+            | usize::from(dark);
+        if let Some(pixels) = self.background_cache.get(&(key, dark)) {
             let _ = self.fb.copy_pixels_from(pixels);
             return;
         }
-        self.gradient((0, 0, W, H), from, to);
-        self.background_cache.insert(key, self.fb.pixels().to_vec());
+
+        // Une seule entrée évite d'accumuler plusieurs framebuffers complets
+        // lorsque l'utilisateur fait glisser le sélecteur de couleur.
+        self.background_cache.clear();
+        self.gradient(
+            (0, 0, W, H),
+            if dark { 0x0e3a4a } else { 0xe7f0ed },
+            if dark { 0x05090f } else { 0xf4f7f5 },
+        );
+
+        let top = Color::rgba(r, g, b, if dark { 42 } else { 30 });
+        let transparent = Color::rgba(r, g, b, 0);
+        if let Ok(gradient) = Gradient::new(vec![
+            GradientStop { position: 0.0, color: top },
+            GradientStop { position: 1.0, color: transparent },
+        ]) {
+            fill_rect_linear_gradient_parallel(
+                &mut self.fb,
+                rect(0, 0, W, 640),
+                Vector::new(0.0, 0.0),
+                Vector::new(0.0, 640.0),
+                &gradient,
+            );
+        }
+
+        let glow = |fb: &mut Framebuffer, cx: i32, cy: i32, radius: f32, alpha: u8| {
+            let color = Color::rgba(r, g, b, alpha);
+            if let Ok(gradient) = Gradient::new(vec![
+                GradientStop { position: 0.0, color },
+                GradientStop { position: 1.0, color: Color::rgba(r, g, b, 0) },
+            ]) {
+                fill_rect_radial_gradient_parallel(
+                    fb,
+                    rect(0, 0, W, H),
+                    Vector::new(cx as f32, cy as f32),
+                    radius,
+                    &gradient,
+                );
+            }
+        };
+        glow(&mut self.fb, W as i32 / 3, 0, 640.0, if dark { 40 } else { 26 });
+        glow(&mut self.fb, W as i32 - 120, 60, 420.0, if dark { 18 } else { 12 });
+
+        self.background_cache
+            .insert((key, dark), self.fb.pixels().to_vec());
     }
 
     /// Récupère au plus une jaquette terminée par callback pour borner le coût UI.
