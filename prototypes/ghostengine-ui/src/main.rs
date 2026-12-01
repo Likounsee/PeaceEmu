@@ -111,8 +111,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let y = ((p.y as f32 - dy as f32) / k) as i32;
                     if let Some(action) = canvas.hit_at(x, y) {
                         app.apply(action);
-                        // les zones cliquables doivent suivre la nouvelle page
-                        pages::render(&mut canvas, &mut app);
+                        // Le rendu est différé et regroupé dans le bloc dirty ci-dessous.
                     }
                 }
             }
@@ -137,12 +136,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         if dirty {
             pages::render(&mut canvas, &mut app);
+            canvas.sync_present_texture()?;
             dirty = false;
         }
         out.clear(Color::BLACK);
         canvas.present(out, Rect::new(dx, dy, dw, dh));
         if app.busy() {
-            HostRunControl::RedrawAfter(Duration::from_millis(200))
+            HostRunControl::RedrawAfter(Duration::from_millis(16))
         } else {
             HostRunControl::Wait
         }
