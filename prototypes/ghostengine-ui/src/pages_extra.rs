@@ -876,6 +876,8 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     );
 
     // Sélecteur saturation/luminosité à deux axes, identique au principe d'Amethys.
+    // Cadre discret, puis surface HSV : même hiérarchie visuelle qu'Amethys.
+    c.bx(px - 1, py - 1, plane_w + 2, plane_h + 2, 9, t.inner);
     c.bx(
         px,
         py,
@@ -896,8 +898,9 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     );
     let mx = px + (saturation * (plane_w - 1) as f32).round() as i32;
     let my = py + ((1.0 - brightness) * (plane_h - 1) as f32).round() as i32;
-    c.bx(mx - 7, my - 7, 14, 14, 7, Color::BLACK);
-    c.bx(mx - 4, my - 4, 8, 8, 4, Color::WHITE);
+    // Curseur contrasté pour rester visible sur toutes les teintes.
+    c.bx(mx - 8, my - 8, 16, 16, 8, Color::BLACK);
+    c.bx(mx - 5, my - 5, 10, 10, 5, Color::WHITE);
     c.hit(px, py, plane_w, plane_h, Action::AccentSvPicker);
 
     // Curseur horizontal de teinte.
@@ -911,9 +914,11 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         (0.8333, Color::rgb(255, 0, 255)),
         (1.0, Color::rgb(255, 0, 0)),
     ];
+    c.bx(px - 1, hy - 1, plane_w + 2, 16, 8, t.inner);
     c.gradient_stops((px, hy, plane_w, 14), &hue_stops, true);
     let hue_x = px + (hue / 360.0 * (plane_w - 1) as f32).round() as i32;
-    c.bx(hue_x - 3, hy - 3, 6, 20, 3, Color::WHITE);
+    c.bx(hue_x - 4, hy - 3, 8, 20, 4, Color::BLACK);
+    c.bx(hue_x - 2, hy - 2, 4, 18, 2, Color::WHITE);
     c.hit(px, hy - 3, plane_w, 20, Action::AccentHuePicker);
 
     // Réglages H/S/V et RGB précis, par incréments.
@@ -933,7 +938,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         c.text(vx + 24, yy + 17, shown, 13.0, Medium, t.fg, 58);
 
         let minus_x = vx + 92;
-        c.bx(minus_x, yy, 24, 24, 6, t.inner);
+        c.bx(minus_x, yy, 24, 24, 7, t.inner);
         c.text(minus_x + 7, yy + 17, "−", 14.0, Bold, t.fg, 18);
         c.hit(
             minus_x,
@@ -943,7 +948,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
             Action::AdjustAccentComponent(*component, -*step),
         );
 
-        c.bx(minus_x + 30, yy, 24, 24, 6, t.inner);
+        c.bx(minus_x + 30, yy, 24, 24, 7, t.inner);
         c.text(minus_x + 37, yy + 17, "+", 14.0, Bold, t.fg, 18);
         c.hit(
             minus_x + 30,
