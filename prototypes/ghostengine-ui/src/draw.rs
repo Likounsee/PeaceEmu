@@ -43,8 +43,8 @@ pub struct Canvas {
     measure_cache: RefCell<HashMap<(String, u32, usize), f32>>,
     pub english: bool,
     scale: f32,
-    offset_x: i32,
-    offset_y: i32,
+    scale_x: f32,
+    scale_y: f32,
 }
 
 impl Canvas {
@@ -81,12 +81,13 @@ impl Canvas {
             measure_cache: RefCell::new(HashMap::new()),
             english: false,
             scale: 1.0,
-            offset_x: 0,
-            offset_y: 0,
+            scale_x: 1.0,
+            scale_y: 1.0,
         })
     }
-    /// Redimensionne le framebuffer à la taille physique réelle et configure
-    /// un viewport 16:9 net, centré si l'écran a un autre ratio.
+    /// Redimensionne le framebuffer à la taille physique réelle. Les axes
+    /// disposent de facteurs indépendants : les mises en page occupent ainsi
+    /// tout l'espace en 16:9, 16:10, 4:3 ou ultrawide, sans bandes noires.
     pub fn resize_to(&mut self, width: u32, height: u32) -> Result<(), FramebufferError> {
         if width == 0 || height == 0 {
             return Ok(());
@@ -96,18 +97,27 @@ impl Canvas {
             self.background_cache.clear();
             self.present_texture = None;
         }
-        self.scale = (width as f32 / W as f32).min(height as f32 / H as f32);
-        self.offset_x = ((width as f32 - W as f32 * self.scale) * 0.5).round() as i32;
-        self.offset_y = ((height as f32 - H as f32 * self.scale) * 0.5).round() as i32;
+        self.scale_x = width as f32 / W as f32;
+        self.scale_y = height as f32 / H as f32;
+        // La typographie garde une échelle uniforme pour rester nette et lisible.
+        self.scale = self.scale_x.min(self.scale_y);
         Ok(())
+    }
+
+    /// Convertit les coordonnées physiques de la fenêtre en coordonnées UI.
+    pub fn to_logical(&self, x: f32, y: f32) -> (i32, i32) {
+        (
+            (x / self.scale_x.max(f32::EPSILON)).round() as i32,
+            (y / self.scale_y.max(f32::EPSILON)).round() as i32,
+        )
     }
 
     fn scaled_rect(&self, x: i32, y: i32, w: u32, h: u32) -> Rect {
         Rect::new(
-            (self.offset_x + (x as f32 * self.scale).round() as i32).max(0) as u32,
-            (self.offset_y + (y as f32 * self.scale).round() as i32).max(0) as u32,
-            (w as f32 * self.scale).round().max(1.0) as u32,
-            (h as f32 * self.scale).round().max(1.0) as u32,
+            (x as f32 * self.scale_x).round().max(0.0) as u32,
+            (y as f32 * self.scale_y).round().max(0.0) as u32,
+            (w as f32 * self.scale_x).round().max(1.0) as u32,
+            (h as f32 * self.scale_y).round().max(1.0) as u32,
         )
     }
 
@@ -191,8 +201,8 @@ impl Canvas {
             &self.fonts[weight as usize],
             &shown,
             Point::new(
-                self.offset_x + (x as f32 * self.scale).round() as i32,
-                self.offset_y + (y as f32 * self.scale).round() as i32,
+                (x as f32 * self.scale_x).round() as i32,
+                (y as f32 * self.scale_y).round() as i32,
             ),
             size * self.scale,
             color,
@@ -348,8 +358,8 @@ impl Canvas {
                     fb,
                     Rect::new(0, 0, screen_w, screen_h),
                     Vector::new(
-                        cx as f32 * self.scale + self.offset_x as f32,
-                        cy as f32 * self.scale + self.offset_y as f32,
+                        cx as f32 * self.scale_x,
+                        cy as f32 * self.scale_y,
                     ),
                     radius * self.scale,
                     &gradient,
