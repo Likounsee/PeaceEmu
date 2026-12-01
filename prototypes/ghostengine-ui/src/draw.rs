@@ -74,6 +74,7 @@ impl Canvas {
         self.fonts[weight as usize].measure(text, size).width
     }
     /// Texte tronqué avec une ellipse au-delà de `max` pixels.
+    #[allow(clippy::too_many_arguments)]
     pub fn text(
         &mut self,
         x: i32,
