@@ -788,7 +788,7 @@ impl Backend {
             if input.escape_down { self.capture = None; return; }
             // les emplacements F25 à F28 représentent Ctrl, Alt, Maj et Windows dans PeaceEmu
             let key = pressed_key(input)
-                .or_else(|| new_modifier.map(|i| [egui::Key::F25, egui::Key::F26, egui::Key::F27, egui::Key::F28][i]));
+                .or_else(|| new_modifier.map(|i| [Key::F25, Key::F26, Key::F27, Key::F28][i]));
             if let Some(key) = key {
                 self.capture = None;
                 match self.keys.assign_or_swap(action, key) {
@@ -895,7 +895,6 @@ fn record_module(version: Option<&str>) -> Result<(), String> {
 
 /// Touche enfoncée pendant cette image.
 pub fn pressed_key(input: &InputState) -> Option<Key> {
-    use crate::key_bindings::Key;
     let named = [
         (input.left_pressed, Key::ArrowLeft),
         (input.right_pressed, Key::ArrowRight),
