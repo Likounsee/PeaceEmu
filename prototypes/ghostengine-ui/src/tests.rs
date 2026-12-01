@@ -1,6 +1,6 @@
 use crate::backend::{Action, Backend, Page};
 use crate::draw::Canvas;
-use crate::{pages, preferences};
+use crate::{key_bindings::Key, pages, preferences};
 
 #[test]
 fn real_preferences_are_read_updated_and_never_lose_paths() {
@@ -129,8 +129,8 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
 
     // touches : flèches, touches de fonction et modificateurs
     let press = |input: ghostengine::InputState| crate::backend::pressed_key(&input);
-    assert_eq!(press(ghostengine::InputState { left_pressed: true, ..Default::default() }), Some(egui::Key::ArrowLeft));
-    assert_eq!(press(ghostengine::InputState { enter_pressed: true, ..Default::default() }), Some(egui::Key::Enter));
+    assert_eq!(press(ghostengine::InputState { left_pressed: true, ..Default::default() }), Some(Key::ArrowLeft));
+    assert_eq!(press(ghostengine::InputState { enter_pressed: true, ..Default::default() }), Some(Key::Enter));
     app.apply(Action::Capture(4));
     app.keyboard(&ghostengine::InputState { shift_down: true, ..Default::default() });
     app.language = "fr".into();
