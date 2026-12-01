@@ -303,6 +303,7 @@ impl Backend {
     }
 
     fn refresh(&mut self) {
+        let _profile_scope = ghostengine::ProfileScope::new("backend::refresh", file!(), line!(), module_path!());
         self.games = self
             .controller
             .library()
