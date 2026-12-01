@@ -42,6 +42,9 @@ pub struct Canvas {
     present_texture: Option<Texture>,
     measure_cache: RefCell<HashMap<(String, u32, usize), f32>>,
     pub english: bool,
+    scale: f32,
+    offset_x: i32,
+    offset_y: i32,
 }
 
 impl Canvas {
@@ -77,8 +80,37 @@ impl Canvas {
             present_texture: None,
             measure_cache: RefCell::new(HashMap::new()),
             english: false,
+            scale: 1.0,
+            offset_x: 0,
+            offset_y: 0,
         })
     }
+    /// Redimensionne le framebuffer à la taille physique réelle et configure
+    /// un viewport 16:9 net, centré si l'écran a un autre ratio.
+    pub fn resize_to(&mut self, width: u32, height: u32) -> Result<(), FramebufferError> {
+        if width == 0 || height == 0 {
+            return Ok(());
+        }
+        if self.fb.width() != width || self.fb.height() != height {
+            self.fb = Framebuffer::new(width, height, Color::BLACK)?;
+            self.background_cache.clear();
+            self.present_texture = None;
+        }
+        self.scale = (width as f32 / W as f32).min(height as f32 / H as f32);
+        self.offset_x = ((width as f32 - W as f32 * self.scale) * 0.5).round() as i32;
+        self.offset_y = ((height as f32 - H as f32 * self.scale) * 0.5).round() as i32;
+        Ok(())
+    }
+
+    fn scaled_rect(&self, x: i32, y: i32, w: u32, h: u32) -> Rect {
+        Rect::new(
+            (self.offset_x + (x as f32 * self.scale).round() as i32).max(0) as u32,
+            (self.offset_y + (y as f32 * self.scale).round() as i32).max(0) as u32,
+            (w as f32 * self.scale).round().max(1.0) as u32,
+            (h as f32 * self.scale).round().max(1.0) as u32,
+        )
+    }
+
     pub fn hit(&mut self, x: i32, y: i32, w: u32, h: u32, action: Action) {
         self.hits.push((rect(x, y, w, h), action));
     }
@@ -97,10 +129,10 @@ impl Canvas {
     pub fn bx(&mut self, x: i32, y: i32, w: u32, h: u32, radius: u32, color: Color) {
         if color.a == 255 {
             // Les surfaces opaques utilisent le remplissage scanline rapide.
-            fill_rounded_rect(&mut self.fb, rect(x, y, w, h), radius, color);
+            fill_rounded_rect(&mut self.fb, self.scaled_rect(x, y, w, h), (radius as f32 * self.scale).round() as u32, color);
         } else {
             // Les couleurs translucides conservent le compositing alpha et l'AA.
-            fill_rounded_rect_aa(&mut self.fb, rect(x, y, w, h), radius, color);
+            fill_rounded_rect_aa(&mut self.fb, self.scaled_rect(x, y, w, h), (radius as f32 * self.scale).round() as u32, color);
         }
     }
     pub fn width(&self, text: &str, size: f32, weight: Weight) -> f32 {
@@ -156,8 +188,11 @@ impl Canvas {
             &mut self.fb,
             &self.fonts[weight as usize],
             &shown,
-            Point::new(x, y),
-            size,
+            Point::new(
+                self.offset_x + (x as f32 * self.scale).round() as i32,
+                self.offset_y + (y as f32 * self.scale).round() as i32,
+            ),
+            size * self.scale,
             color,
         );
     }
@@ -166,9 +201,9 @@ impl Canvas {
         draw_texture_clipped(
             &mut self.fb,
             &self.bird,
-            rect(x, y, w, h),
+            self.scaled_rect(x, y, w, h),
             TextureFilter::Bilinear,
-            Rect::new(0, 0, W, H),
+            Rect::new(0, 0, self.fb.width(), self.fb.height()),
         );
     }
     pub fn gradient_stops(
@@ -178,6 +213,11 @@ impl Canvas {
         horizontal: bool,
     ) {
         let (x, y, w, h) = area;
+        let area = self.scaled_rect(x, y, w, h);
+        let x = area.x as i32;
+        let y = area.y as i32;
+        let w = area.width;
+        let h = area.height;
         let gradient_stops = stops
             .iter()
             .map(|&(position, color)| GradientStop { position, color })
@@ -200,6 +240,11 @@ impl Canvas {
 
     pub fn gradient(&mut self, area: (i32, i32, u32, u32), from: u32, to: u32) {
         let (x, y, w, h) = area;
+        let area = self.scaled_rect(x, y, w, h);
+        let x = area.x as i32;
+        let y = area.y as i32;
+        let w = area.width;
+        let h = area.height;
         let stops = vec![
             GradientStop {
                 position: 0.0,
@@ -235,8 +280,10 @@ impl Canvas {
         // Une seule entrée évite d'accumuler plusieurs framebuffers complets
         // lorsque l'utilisateur fait glisser le sélecteur de couleur.
         self.background_cache.clear();
+        self.fb.clear(if dark { rgb(0x05090f) } else { rgb(0xf4f7f5) });
+        let (screen_w, screen_h) = (self.fb.width(), self.fb.height());
         self.gradient(
-            (0, 0, W, H),
+            (0, 0, screen_w, screen_h),
             if dark { 0x0e3a4a } else { 0xe7f0ed },
             if dark { 0x05090f } else { 0xf4f7f5 },
         );
@@ -255,9 +302,9 @@ impl Canvas {
         ]) {
             fill_rect_linear_gradient_parallel(
                 &mut self.fb,
-                rect(0, 0, W, 640),
+                Rect::new(0, 0, screen_w, (640.0 * self.scale).round() as u32),
                 Vector::new(0.0, 0.0),
-                Vector::new(0.0, 640.0),
+                Vector::new(0.0, 640.0 * self.scale),
                 &gradient,
             );
         }
@@ -276,16 +323,16 @@ impl Canvas {
             ]) {
                 fill_rect_radial_gradient_parallel(
                     fb,
-                    rect(0, 0, W, H),
-                    Vector::new(cx as f32, cy as f32),
-                    radius,
+                    Rect::new(0, 0, screen_w, screen_h),
+                    Vector::new(cx as f32 * self.scale + self.offset_x as f32, cy as f32 * self.scale + self.offset_y as f32),
+                    radius * self.scale,
                     &gradient,
                 );
             }
         };
         glow(
             &mut self.fb,
-            W as i32 / 3,
+            (W as i32 / 3),
             0,
             640.0,
             if dark { 40 } else { 26 },
@@ -326,9 +373,9 @@ impl Canvas {
                 draw_texture_clipped(
                     &mut self.fb,
                     texture,
-                    rect(x, y, w, h),
-                    TextureFilter::Nearest,
-                    Rect::new(0, 0, W, H),
+                    self.scaled_rect(x, y, w, h),
+                    TextureFilter::Bilinear,
+                    Rect::new(0, 0, self.fb.width(), self.fb.height()),
                 );
                 return;
             }
@@ -370,7 +417,7 @@ impl Canvas {
     /// Prépare la texture uniquement pour les fenêtres redimensionnées.
     /// À la taille native, la présentation copie directement le framebuffer.
     pub fn sync_present_texture(&mut self) -> Result<(), TextureError> {
-        self.present_texture = Some(Texture::try_from_pixels(W, H, self.fb.pixels())?);
+        self.present_texture = Some(Texture::try_from_pixels(self.fb.width(), self.fb.height(), self.fb.pixels())?);
         Ok(())
     }
 
@@ -381,7 +428,7 @@ impl Canvas {
             line!(),
             module_path!(),
         );
-        if out.width() == W && out.height() == H {
+        if out.width() == self.fb.width() && out.height() == self.fb.height() {
             // Chemin courant sans texture intermédiaire, allocation ni filtrage.
             let _ = out.copy_pixels_from(self.fb.pixels());
             return;
