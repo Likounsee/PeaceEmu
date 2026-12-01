@@ -2,7 +2,7 @@
 
 use crate::backend::{Action, Backend, Page, Typing, ACCENTS};
 use crate::draw::{rgb, rgba, Canvas, Weight, H, W};
-use crate::pages::{button, header, l, Theme, STYLES};
+use crate::pages::{button, header, l, Theme};
 use ghostengine::Color;
 use host_app::library::{ContentFormatDetection, ContentValidation};
 use Weight::{Bold, Medium, Regular};
@@ -816,25 +816,6 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     c.text(
         x + 28,
         top + 44,
-        "Style de l'interface",
-        20.0,
-        Bold,
-        t.fg,
-        400,
-    );
-    for (i, name) in STYLES.iter().enumerate() {
-        button(
-            c,
-            t,
-            (x + 28 + i as i32 * 296, top + 66, 280),
-            name,
-            app.style == i,
-            Some(Action::Style(i)),
-        );
-    }
-    c.text(
-        x + 28,
-        top + 156,
         "Couleur d'accentuation",
         17.0,
         Medium,
@@ -870,7 +851,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     );
     c.text(
         x + 28,
-        top + 266,
+        top + 154,
         "Luminosité du thème",
         17.0,
         Medium,
@@ -880,7 +861,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     button(
         c,
         t,
-        (x + 28, top + 286, 130),
+        (x + 28, top + 174, 130),
         "Clair",
         !app.dark,
         Some(Action::Dark(false)),
@@ -888,16 +869,16 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     button(
         c,
         t,
-        (x + 170, top + 286, 130),
+        (x + 170, top + 174, 130),
         "Sombre",
         app.dark,
         Some(Action::Dark(true)),
     );
-    c.text(x + 28, top + 376, "Langue", 17.0, Medium, t.fg, 300);
+    c.text(x + 28, top + 264, "Langue", 17.0, Medium, t.fg, 300);
     button(
         c,
         t,
-        (x + 28, top + 396, 220),
+        (x + 28, top + 284, 220),
         if app.english() {
             "English → Français"
         } else {
@@ -909,7 +890,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     button(
         c,
         t,
-        (x + 262, top + 396, 300),
+        (x + 262, top + 284, 300),
         "Rétablir les valeurs par défaut",
         false,
         Some(Action::ResetAppearance),
