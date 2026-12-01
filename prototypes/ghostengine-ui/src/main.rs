@@ -73,9 +73,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Initialisation hors du thread UI : l'ouverture de la fenêtre ne doit pas
     // attendre la lecture des préférences, l'indexation de la bibliothèque et les polices.
     let (canvas_tx, canvas_rx) = std::sync::mpsc::channel();
-    let (backend_tx, backend_rx) = std::sync::mpsc::channel();
     std::thread::Builder::new()
-        .name("peaceemu-startup".into())
+        .name("peaceemu-graphics-startup".into())
         .spawn(move || {
             let canvas = match Canvas::new() {
                 Ok(canvas) => canvas,
@@ -84,10 +83,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     return;
                 }
             };
-            if canvas_tx.send(Ok(canvas)).is_err() {
-                return;
-            }
-            let _ = backend_tx.send(Backend::new(config));
+            let _ = canvas_tx.send(Ok(canvas));
         })?;
     let mut canvas: Option<Canvas> = None;
     let mut app: Option<Backend> = None;
@@ -115,50 +111,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         if app.is_none() {
-            match backend_rx.try_recv() {
-                Ok(mut ready_backend) => {
-                    // La vérification réseau reste asynchrone et démarre après l'UI.
-                    ready_backend.updates.start_check();
-                    app = Some(ready_backend);
-                    dirty = true;
-                }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    eprintln!("PeaceEmu backend initialization worker stopped unexpectedly");
-                    return HostRunControl::Exit;
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => {
-                    let canvas = canvas.as_mut().expect("graphics initialization was checked");
-                    let (ow, oh) = (out.width().max(1), out.height().max(1));
-                    let scale = (ow as f32 / W as f32).min(oh as f32 / H as f32);
-                    let (dw, dh) = (
-                        ((W as f32 * scale) as u32).max(1),
-                        ((H as f32 * scale) as u32).max(1),
-                    );
-                    let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
-                    if !splash_rendered {
-                        canvas.fb.clear(Color::rgb(15, 18, 23));
-                        let title = "Démarrage de PeaceEmu…";
-                        let width = canvas.width(title, 26.0, Weight::Medium);
-                        canvas.text(
-                            ((W as f32 - width) / 2.0) as i32,
-                            (H / 2) as i32,
-                            title,
-                            26.0,
-                            Weight::Medium,
-                            Color::rgb(230, 235, 242),
-                            W,
-                        );
-                        if ow != W || oh != H {
-                            if let Err(error) = canvas.sync_present_texture() {
-                                eprintln!("Failed to prepare startup screen: {error}");
-                            }
-                        }
-                        splash_rendered = true;
+            let canvas = canvas.as_mut().expect("graphics initialization was checked");
+            let (ow, oh) = (out.width().max(1), out.height().max(1));
+            let scale = (ow as f32 / W as f32).min(oh as f32 / H as f32);
+            let (dw, dh) = (
+                ((W as f32 * scale) as u32).max(1),
+                ((H as f32 * scale) as u32).max(1),
+            );
+            let (dx, dy) = (ow.saturating_sub(dw) / 2, oh.saturating_sub(dh) / 2);
+            if !splash_rendered {
+                canvas.fb.clear(Color::rgb(15, 18, 23));
+                let title = "Démarrage de PeaceEmu…";
+                let width = canvas.width(title, 26.0, Weight::Medium);
+                canvas.text(
+                    ((W as f32 - width) / 2.0) as i32,
+                    (H / 2) as i32,
+                    title,
+                    26.0,
+                    Weight::Medium,
+                    Color::rgb(230, 235, 242),
+                    W,
+                );
+                if ow != W || oh != H {
+                    if let Err(error) = canvas.sync_present_texture() {
+                        eprintln!("Failed to prepare startup screen: {error}");
                     }
-                    canvas.present(out, Rect::new(dx, dy, dw, dh));
-                    return HostRunControl::RedrawAfter(Duration::from_millis(16));
                 }
+                splash_rendered = true;
+                canvas.present(out, Rect::new(dx, dy, dw, dh));
+                return HostRunControl::RedrawAfter(Duration::from_millis(16));
             }
+
+            // ApplicationController owns emulator cores that are not Send.
+            // Keep the backend/runtime on the UI thread; only graphics setup is
+            // moved to the startup worker.
+            let mut ready_backend = Backend::new(config);
+            ready_backend.updates.start_check();
+            app = Some(ready_backend);
+            dirty = true;
         }
         let app = app.as_mut().expect("backend initialization was checked");
         let canvas = canvas.as_mut().expect("graphics initialization was checked");
