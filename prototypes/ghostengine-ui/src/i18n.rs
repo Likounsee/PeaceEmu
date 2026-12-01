@@ -52,7 +52,7 @@ const TABLE: &[(&str, &str)] = &[
     ("Copier le lien des notes", "Copy release notes link"), ("Plus tard", "Later"), ("Voir", "View"),
 ];
 
-pub fn translate<'a>(english: bool, text: &'a str) -> &'a str {
+pub fn translate(english: bool, text: &str) -> &str {
     if !english {
         return text;
     }
