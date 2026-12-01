@@ -1,40 +1,48 @@
 # Interface PeaceEmu avec GhostEngine
 
-Lancer : `cargo run --release` (ou double-clic sur `LANCER.bat` à la racine du zip).
+Ce frontend est désormais le point d'entrée de l'application desktop PeaceEmu.
+Le binaire officiel `peaceemu` est construit depuis le manifeste
+`PeaceEmu/crates/desktop/Cargo.toml`, qui pointe vers `src/main.rs` de ce dossier.
 
-L'interface lit et modifie la **vraie configuration de PeaceEmu**. Ferme PeaceEmu pendant son utilisation
-et garde une copie du dossier de configuration pour les premiers essais.
-Pour un essai isolé : `cargo run --release -- --config chemin/vers/config.conf`
+Depuis la racine du dépôt :
 
-Fichiers de PeaceEmu réutilisés tels quels : préférences, noms, jaquettes, touches, historique de validation,
-gestionnaire du module NES. `eframe-shim` fournit uniquement les types de touches d'egui (aucun rendu egui).
+```sh
+cargo run --manifest-path PeaceEmu/crates/desktop/Cargo.toml
+cargo test --manifest-path PeaceEmu/crates/desktop/Cargo.toml --all-targets
+```
 
-## Fonctions (reprises de l'interface egui)
-- Démarrage en plein écran, F11 / Alt+Entrée, icône, identité de barre des tâches Windows, `--help` et `--version`.
-- Accueil (compteurs, jeux récents, état du projet).
-- Bibliothèque : import .nes .gb .gbc .gba avec les mêmes contrôles et le résumé des refus, recherche à plusieurs mots,
-  filtre par console, double clic pour lancer, renommer, nom d'origine, jaquettes, retrait, informations du fichier.
-- Sessions NES : pause, états, réinitialisation, plein écran du jeu, curseur turbo 0,5× à 4×, coupure du son, fermeture,
-  relance, diagnostic, PID.
-- Systèmes : onglets fabricants, installation / mise à jour avec barre de progression, désinstallation confirmée.
-- Réglages : 6 couleurs et couleur #RRVVBB, clair/sombre, français/anglais, manette dessinée, capture de toutes les
-  touches (dont Haut, Bas, F1-F12, Ctrl, Alt, Maj, Windows), à propos, diagnostic, mises à jour officielles.
-- En plus : 3 styles d'interface au choix.
+L'interface lit et modifie la configuration PeaceEmu. Pour les premiers essais,
+ferme toute autre instance de PeaceEmu et sauvegarde le dossier de configuration.
+Pour utiliser une configuration isolée :
 
-## Différences restantes
-- La couleur personnalisée se saisit en #RRVVBB (pas de palette graphique).
-- L'ancien code d'émulation dans la fenêtre n'est pas repris : l'application egui n'enregistre aucun cœur
-  (`CoreRegistry` reste vide), il n'est donc jamais utilisable.
-- Les réglages sont aussi enregistrés automatiquement.
-- Certains détails d'erreurs techniques peuvent rester en français en mode anglais.
-- L'installateur de mise à jour installe l'application PeaceEmu officielle publiée, pas cette interface.
+```sh
+cargo run --manifest-path PeaceEmu/crates/desktop/Cargo.toml -- --config chemin/vers/config.conf
+```
 
-## GhostEngine
-`vendor/ghostengine` est une copie de GhostEngine (commit 7f7e148) légèrement modifiée : plein écran,
-F11 / Alt+Entrée, icône, touches Haut, Bas, Inser et F1-F12.
+## Fonctionnalités présentes
 
-**Non compilé ni testé sous Windows.**
+- Fenêtre native GhostEngine redimensionnable et identité de barre des tâches Windows.
+- Accueil, bibliothèque, recherche multi-mots et filtres par console.
+- Import .nes, .gb, .gbc et .gba, renommage, jaquettes et informations des fichiers.
+- Sessions NES : pause, états, réinitialisation, plein écran, turbo, fermeture, relance et diagnostic.
+- Systèmes/modules : installation, progression, désinstallation confirmée.
+- Réglages : thèmes, couleurs, français/anglais, raccourcis clavier, diagnostic et mises à jour.
 
-Tests : `cargo test --release`
+## Architecture actuelle et limites connues
+
+- GhostEngine est le moteur d'interface et de présentation. Le binaire desktop utilise le
+  sous-module canonique `PeaceEmu/vendor/GhostEngine`.
+- Aucun rendu ni dépendance `eframe` / `egui` n'est utilisé. Les raccourcis sont représentés
+  par un type `Key` propre à PeaceEmu ; la capture dépend des événements exposés par GhostEngine.
+- Le backend de cette interface réutilise le contrôleur `host-app` et plusieurs modules
+  de persistance et de gestion NES de l'ancienne application. Cette couche reste à consolider
+  pour éviter les duplications avec les responsabilités de `host-app`.
+- L'API de fenêtre actuelle de GhostEngine ne fournit pas encore le plein écran ni l'icône native.
+  La capture des flèches haut/bas et des touches de fonction n'est pas encore exposée par son
+  `InputState` ; les raccourcis déjà enregistrés restent conservés.
+- Le chemin d'émulation vidéo/audio et la parité complète des fonctionnalités doivent encore
+  être validés en exécution sur les plateformes cibles.
+- La copie de GhostEngine sous `vendor/ghostengine` est conservée pour l'instant, mais le
+  binaire desktop ne l'utilise plus : il dépend du sous-module canonique du dépôt.
 
 Police Inter : SIL OFL 1.1 (https://github.com/rsms/inter).

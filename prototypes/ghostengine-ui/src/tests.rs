@@ -1,6 +1,6 @@
 use crate::backend::{Action, Backend, Page};
 use crate::draw::Canvas;
-use crate::{pages, preferences};
+use crate::{key_bindings::Key, pages, preferences};
 
 #[test]
 fn real_preferences_are_read_updated_and_never_lose_paths() {
@@ -8,29 +8,59 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
     std::fs::create_dir_all(&root).unwrap();
     let root = std::fs::canonicalize(root).unwrap();
     let config = root.join("config.conf");
-    let games: Vec<_> = (0..11).map(|i| {
-        let p = root.join(format!("Jeu {i}.{}", if i % 3 == 0 { "gb" } else { "nes" }));
-        std::fs::write(&p, b"NES\x1a0000").unwrap();
-        p
-    }).collect();
+    let games: Vec<_> = (0..11)
+        .map(|i| {
+            let p = root.join(format!("Jeu {i}.{}", if i % 3 == 0 { "gb" } else { "nes" }));
+            std::fs::write(&p, b"NES\x1a0000").unwrap();
+            p
+        })
+        .collect();
     let mut saved = games.clone();
     saved.push(root.join("absent.nes"));
-    let options = preferences::PreferenceWriteOptions { language: "fr", turbo_speed: 2.0, turbo_mute_audio: true };
-    preferences::write_preferences_with_language_turbo_and_audio(&config, false, 1.0, [1, 2, 3], options, &saved).unwrap();
+    let options = preferences::PreferenceWriteOptions {
+        language: "fr",
+        turbo_speed: 2.0,
+        turbo_mute_audio: true,
+    };
+    preferences::write_preferences_with_language_turbo_and_audio(
+        &config,
+        false,
+        1.0,
+        [1, 2, 3],
+        options,
+        &saved,
+    )
+    .unwrap();
 
     let mut app = Backend::new(Some(config.clone()));
     assert_eq!(app.games.len(), 11);
-    assert_eq!((app.dark, app.accent, app.turbo_speed, app.turbo_mute), (false, [1, 2, 3], 2.0, true));
+    assert_eq!(
+        (app.dark, app.accent, app.turbo_speed, app.turbo_mute),
+        (false, [1, 2, 3], 2.0, true)
+    );
     assert_eq!(app.consoles(), ["Toutes", "Game Boy", "NES"]);
     app.apply(Action::Filter(1));
-    assert!(app.visible().iter().all(|&i| app.games[i].console == "Game Boy"));
+    assert!(app
+        .visible()
+        .iter()
+        .all(|&i| app.games[i].console == "Game Boy"));
     app.apply(Action::Filter(0));
 
     // tous les écrans, tous les styles, avec et sans défilement
     let mut canvas = Canvas::new().unwrap();
     for style in 0..3 {
         app.style = style;
-        for (page, tab) in [(Page::Home, 0), (Page::Library, 0), (Page::Game, 0), (Page::Sessions, 0), (Page::Systems, 0), (Page::Settings, 0), (Page::Settings, 1), (Page::Settings, 2), (Page::Settings, 3)] {
+        for (page, tab) in [
+            (Page::Home, 0),
+            (Page::Library, 0),
+            (Page::Game, 0),
+            (Page::Sessions, 0),
+            (Page::Systems, 0),
+            (Page::Settings, 0),
+            (Page::Settings, 1),
+            (Page::Settings, 2),
+            (Page::Settings, 3),
+        ] {
             app.page = page;
             app.tab = tab;
             pages::render(&mut canvas, &mut app);
@@ -44,16 +74,30 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
 
     // recherche à plusieurs mots
     app.search = "jeu 10".into();
-    assert!(app.visible().iter().any(|&i| app.games[i].title == "Jeu 10"));
+    assert!(app
+        .visible()
+        .iter()
+        .any(|&i| app.games[i].title == "Jeu 10"));
     app.search = "jeu introuvable-xyz".into();
     assert!(app.visible().is_empty());
     app.search.clear();
 
     // langue enregistrée dans la configuration partagée
     app.apply(Action::Language);
-    assert_eq!(preferences::load_preferences(&config).unwrap().unwrap().language, "en");
+    assert_eq!(
+        preferences::load_preferences(&config)
+            .unwrap()
+            .unwrap()
+            .language,
+        "en"
+    );
     app.style = 1;
-    for (page, tab) in [(Page::Library, 0), (Page::Settings, 0), (Page::Settings, 1), (Page::Systems, 0)] {
+    for (page, tab) in [
+        (Page::Library, 0),
+        (Page::Settings, 0),
+        (Page::Settings, 1),
+        (Page::Systems, 0),
+    ] {
         app.page = page;
         app.tab = tab;
         pages::render(&mut canvas, &mut app);
@@ -87,7 +131,10 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
         app.shutdown();
         app.sessions.clear();
     }
-    app.updates.status = ("PeaceEmu 9.9.9 est disponible.".into(), "PeaceEmu 9.9.9 is available.".into());
+    app.updates.status = (
+        "PeaceEmu 9.9.9 est disponible.".into(),
+        "PeaceEmu 9.9.9 is available.".into(),
+    );
     app.updates.prompt = true;
     pages::render(&mut canvas, &mut app);
     shot(&canvas, "prompt");
@@ -124,27 +171,60 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
     // couleur personnalisée au format hexadécimal
     app.apply(Action::HexAccent);
     app.edit = "#0A0B0C".into();
-    app.keyboard(&ghostengine::InputState { enter_pressed: true, ..Default::default() });
-    assert_eq!(preferences::load_preferences(&config).unwrap().unwrap().accent_rgb, [10, 11, 12]);
+    app.keyboard(&ghostengine::InputState {
+        enter_pressed: true,
+        ..Default::default()
+    });
+    assert_eq!(
+        preferences::load_preferences(&config)
+            .unwrap()
+            .unwrap()
+            .accent_rgb,
+        [10, 11, 12]
+    );
 
     // touches : flèches, touches de fonction et modificateurs
     let press = |input: ghostengine::InputState| crate::backend::pressed_key(&input);
-    assert_eq!(press(ghostengine::InputState { up_pressed: true, ..Default::default() }), Some(egui::Key::ArrowUp));
-    assert_eq!(press(ghostengine::InputState { function_key: Some(5), ..Default::default() }), Some(egui::Key::F5));
+    assert_eq!(
+        press(ghostengine::InputState {
+            left_pressed: true,
+            ..Default::default()
+        }),
+        Some(Key::ArrowLeft)
+    );
+    assert_eq!(
+        press(ghostengine::InputState {
+            enter_pressed: true,
+            ..Default::default()
+        }),
+        Some(Key::Enter)
+    );
     app.apply(Action::Capture(4));
-    app.keyboard(&ghostengine::InputState { shift_down: true, ..Default::default() });
+    app.keyboard(&ghostengine::InputState {
+        shift_down: true,
+        ..Default::default()
+    });
     app.language = "fr".into();
     assert_eq!(app.key_label(4), "Maj");
     app.keyboard(&ghostengine::InputState::default());
     app.apply(Action::Capture(0));
-    app.keyboard(&ghostengine::InputState { function_key: Some(2), ..Default::default() });
-    assert_eq!(app.key_label(0), "F2");
+    app.keyboard(&ghostengine::InputState {
+        shortcut_keys: vec!['b'],
+        ..Default::default()
+    });
+    assert_eq!(app.key_label(0), "B");
     app.apply(Action::ResetKeys);
     assert_eq!(app.key_label(0), "↑");
 
     // turbo, confirmation de désinstallation, informations du fichier
     app.apply(Action::TurboSet(23));
-    assert_eq!(preferences::load_preferences(&config).unwrap().unwrap().turbo_speed, 2.3);
+    assert_eq!(
+        preferences::load_preferences(&config)
+            .unwrap()
+            .unwrap()
+            .turbo_speed,
+        2.3
+    );
     app.apply(Action::Uninstall);
     assert!(app.confirm_uninstall);
     pages::render(&mut canvas, &mut app);
@@ -163,7 +243,11 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
     app.progress = None;
 
     // jeu non NES : aucun lancement simulé
-    let gb = app.games.iter().position(|g| g.console == "Game Boy").unwrap();
+    let gb = app
+        .games
+        .iter()
+        .position(|g| g.console == "Game Boy")
+        .unwrap();
     app.apply(Action::Select(gb));
     app.apply(Action::Play);
     assert!(app.sessions.is_empty());
@@ -182,7 +266,9 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
 fn shot(canvas: &Canvas, name: &str) {
     if let Ok(dir) = std::env::var("SHOTS") {
         let mut out = b"P6\n1600 900\n255\n".to_vec();
-        for p in canvas.fb.pixels() { out.extend([p.r, p.g, p.b]); }
+        for p in canvas.fb.pixels() {
+            out.extend([p.r, p.g, p.b]);
+        }
         std::fs::write(std::path::Path::new(&dir).join(format!("{name}.ppm")), out).unwrap();
     }
 }

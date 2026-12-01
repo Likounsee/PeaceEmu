@@ -51,11 +51,13 @@ It deliberately does not implement a particular console. A declared capability i
 
 Located in `PeaceEmu/crates/app`, this crate keeps application state independent of the desktop UI. Its controller coordinates the content library, core registry, session creation and session commands. This separation allows frontends to use the same application behavior without owning console-specific logic.
 
-### `desktop-app` — native user interface
+### `desktop-app` — GhostEngine frontend
 
-Located in `PeaceEmu/crates/desktop`, this is the user-facing application built with eframe/egui. It provides the library, systems/modules, sessions, settings, controls, language and appearance screens. It also handles desktop concerns such as audio output, displaying video frames, launching external workers and persisting preferences.
+The desktop package and executable are defined by `PeaceEmu/crates/desktop/Cargo.toml`, but its active binary entry point is `prototypes/ghostengine-ui/src/main.rs`. The GhostEngine frontend provides the home, library, sessions, systems/modules and settings screens, and handles native input, window lifecycle and presentation. The active desktop dependency graph contains neither `eframe` nor `egui`. Keyboard bindings use a PeaceEmu-owned key type.
 
-The desktop crate has its own `Cargo.toml` and is intentionally excluded from the shared workspace membership. Its manifest is required; it is not a duplicate of the workspace manifest.
+The GhostEngine frontend currently has its own presentation/backend adapter in `prototypes/ghostengine-ui/src/backend.rs`. It reuses selected persistence, keyboard, cover, validation-history and NES module-management code from `PeaceEmu/crates/desktop/src`. This is an integration step, not yet a complete extraction of all application behavior into `host-app`; feature parity and backend consolidation remain follow-up work.
+
+The desktop crate has its own `Cargo.toml` and is intentionally excluded from the shared workspace membership. Automatic binary discovery is disabled so the retired egui entry point is not compiled alongside the GhostEngine executable.
 
 ### Windows helper crates
 
@@ -75,7 +77,7 @@ The normal host-side flow is:
 5. **Core selection:** the registry resolves the detected format to a compatible registered core, or the module/worker manager selects the installed external module according to its metadata.
 6. **Validation and load:** the selected implementation validates the content and initializes its machine state. A failed validation must fail the launch rather than create a misleading running session.
 7. **Execution:** the host advances the session in bounded steps, sends input events and collects the media produced by the core.
-8. **Presentation:** the desktop displays the newest available video frame and sends audio buffers to its audio output backend.
+8. **Presentation:** the active GhostEngine frontend presents the UI and module/session output. The current frontend migration still needs end-to-end verification of video and audio presentation for each module.
 9. **Shutdown:** stopping or closing a session releases held input and stops the core or worker cleanly.
 
 ## 4. Session lifecycle and media

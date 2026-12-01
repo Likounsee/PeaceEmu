@@ -52,24 +52,44 @@ const TABLE: &[(&str, &str)] = &[
     ("Copier le lien des notes", "Copy release notes link"), ("Plus tard", "Later"), ("Voir", "View"),
 ];
 
-pub fn translate<'a>(english: bool, text: &'a str) -> &'a str {
+pub fn translate(english: bool, text: &str) -> &str {
     if !english {
         return text;
     }
-    TABLE.iter().find(|(fr, _)| *fr == text).map_or(text, |(_, en)| *en)
+    TABLE
+        .iter()
+        .find(|(fr, _)| *fr == text)
+        .map_or(text, |(_, en)| *en)
 }
 
 /// Messages composés : seul le début est traduit, le détail technique reste tel quel.
 pub fn message(english: bool, text: &str) -> String {
     const PREFIXES: &[(&str, &str)] = &[
-        ("Préférences illisibles", "Unreadable preferences, they will not be modified"),
-        ("Impossible d'enregistrer : ", "Could not save: "), ("Style non enregistré : ", "Style not saved: "),
-        ("Commande non envoyée au module : ", "Command not sent to the module: "), ("Nom non rétabli : ", "Name not restored: "),
-        ("Jaquette non retirée : ", "Cover not removed: "), ("Historique non enregistré : ", "History not saved: "),
-        ("Impossible de démarrer le module NES : ", "Could not start the NES module: "),
-        ("Réglage non transmis au module : ", "Setting not sent to the module: "),
-        ("Le module NES s'est arrêté : ", "The NES module stopped: "), ("Échec : ", "Failed: "),
-        ("Nom non enregistré : ", "Name not saved: "), ("Touches non enregistrées : ", "Keys not saved: "),
+        (
+            "Préférences illisibles",
+            "Unreadable preferences, they will not be modified",
+        ),
+        ("Impossible d'enregistrer : ", "Could not save: "),
+        ("Style non enregistré : ", "Style not saved: "),
+        (
+            "Commande non envoyée au module : ",
+            "Command not sent to the module: ",
+        ),
+        ("Nom non rétabli : ", "Name not restored: "),
+        ("Jaquette non retirée : ", "Cover not removed: "),
+        ("Historique non enregistré : ", "History not saved: "),
+        (
+            "Impossible de démarrer le module NES : ",
+            "Could not start the NES module: ",
+        ),
+        (
+            "Réglage non transmis au module : ",
+            "Setting not sent to the module: ",
+        ),
+        ("Le module NES s'est arrêté : ", "The NES module stopped: "),
+        ("Échec : ", "Failed: "),
+        ("Nom non enregistré : ", "Name not saved: "),
+        ("Touches non enregistrées : ", "Keys not saved: "),
         ("Module NES : ", "NES module: "),
     ];
     if !english {
@@ -81,7 +101,11 @@ pub fn message(english: bool, text: &str) -> String {
     }
     for (fr, en) in PREFIXES {
         if let Some(rest) = text.strip_prefix(fr) {
-            return if *fr == "Préférences illisibles" { format!("{en} {rest}") } else { format!("{en}{rest}") };
+            return if *fr == "Préférences illisibles" {
+                format!("{en} {rest}")
+            } else {
+                format!("{en}{rest}")
+            };
         }
     }
     translate(true, text).to_owned()

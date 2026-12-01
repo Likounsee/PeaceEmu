@@ -9,10 +9,7 @@ license = "LicenseRef-Proprietary"
 ghostengine = { path = "vendor/ghostengine", features = ["image-decoding", "native-window"] }
 host-app = { path = "../../PeaceEmu/crates/app" }
 emulation-core = { path = "../../PeaceEmu/crates/core" }
-# Seul le type egui::Key est utilisé (format des touches de PeaceEmu) : aucun rendu egui.
-egui = { version = "=0.27.2", default-features = false }
 rfd = "=0.14.1"
-eframe = { path = "eframe-shim" }
 image = { version = "=0.24.9", default-features = false, features = ["png", "jpeg", "webp"] }
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = "=1.0.145"
