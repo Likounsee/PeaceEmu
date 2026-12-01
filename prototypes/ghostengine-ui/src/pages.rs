@@ -196,6 +196,7 @@ fn shell(c: &mut Canvas, app: &Backend, t: Theme) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn card_game(
     c: &mut Canvas,
     app: &Backend,
