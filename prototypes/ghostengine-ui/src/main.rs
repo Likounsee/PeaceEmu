@@ -37,7 +37,18 @@ mod updates;
 use backend::{Action, Backend};
 use draw::{Canvas, Weight, H, W};
 use ghostengine::*;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+fn profile_log(message: &str) {
+    if std::env::var_os("PEACEEMU_PROFILE_UI").is_none() {
+        return;
+    }
+    let path = std::env::temp_dir().join("peaceemu-ui-profile.log");
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        use std::io::Write;
+        let _ = writeln!(file, "{message}");
+    }
+}
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -140,7 +151,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 }
                 splash_rendered = true;
-                canvas.present(out, Rect::new(dx, dy, dw, dh));
+                let present_started = Instant::now();\n        canvas.present(out, Rect::new(dx, dy, dw, dh));\n        let present_elapsed = present_started.elapsed();\n        let callback_elapsed = callback_started.elapsed();\n        if callback_elapsed >= Duration::from_millis(8) || tick_elapsed >= Duration::from_millis(4) || render_elapsed >= Duration::from_millis(4) || present_elapsed >= Duration::from_millis(4) {\n            profile_log(&format!(\n                "callback_ms={:.2} tick_ms={:.2} render_ms={:.2} present_ms={:.2} page={:?} dirty={}",\n                callback_elapsed.as_secs_f64() * 1000.0,\n                tick_elapsed.as_secs_f64() * 1000.0,\n                render_elapsed.as_secs_f64() * 1000.0,\n                present_elapsed.as_secs_f64() * 1000.0,\n                app.page,\n                render_elapsed > Duration::ZERO,\n            ));\n        }
                 return HostRunControl::RedrawAfter(Duration::from_millis(16));
             }
 
@@ -152,7 +163,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             app = Some(ready_backend);
             dirty = true;
         }
-        let app = app.as_mut().expect("backend initialization was checked");
+        let callback_started = Instant::now();\n        let app = app.as_mut().expect("backend initialization was checked");
         let canvas = canvas
             .as_mut()
             .expect("graphics initialization was checked");
@@ -241,7 +252,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             dirty = true;
         }
-        dirty |= app.tick();
+        let tick_started = Instant::now();\n        dirty |= app.tick();\n        let tick_elapsed = tick_started.elapsed();
         if app.quit_requested {
             app.shutdown();
             return HostRunControl::Exit;
