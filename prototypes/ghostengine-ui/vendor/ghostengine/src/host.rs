@@ -99,14 +99,18 @@ pub enum HostRunControl {
     /// Close the host and finish the event loop.
     Exit,
     /// Wait until the operating system or user input requests another frame.
-    /// Use RedrawAfter to request a paced animation frame.
+    /// The current framebuffer is presented before waiting.
     Wait,
+    /// Wait without presenting: use when the callback did not modify the framebuffer.
+    WaitWithoutPresent,
     /// Schedule another frame immediately after the current frame is presented.
     Redraw,
     /// Schedule another frame after the requested frame interval.
     /// A zero duration requests the next event-loop turn and can create an
     /// unthrottled redraw loop; use a non-zero duration for paced animation.
     RedrawAfter(Duration),
+    /// Schedule a polling/animation frame without presenting the unchanged framebuffer.
+    RedrawAfterWithoutPresent(Duration),
 }
 
 /// Normalized events delivered by a host backend.
