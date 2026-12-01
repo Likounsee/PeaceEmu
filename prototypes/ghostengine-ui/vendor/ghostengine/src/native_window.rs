@@ -157,10 +157,12 @@ impl NativeWindowSurface {
 
     /// Runs a native window with normalized events and explicit frame scheduling.
     ///
-    /// Return [`HostRunControl::Wait`] for event-driven interfaces,
-    /// [`HostRunControl::Redraw`] for immediate continuous rendering,
-    /// [`HostRunControl::RedrawAfter`] for paced animation, or
-    /// [`HostRunControl::Exit`] to close the native event loop.
+    /// Return [`HostRunControl::Wait`] or [`HostRunControl::WaitWithoutPresent`]
+    /// for event-driven interfaces, [`HostRunControl::Redraw`] for immediate
+    /// continuous rendering, or [`HostRunControl::RedrawAfter`] /
+    /// [`HostRunControl::RedrawAfterWithoutPresent`] for paced animation.
+    /// The no-present variants are useful when the framebuffer is unchanged.
+    /// Return [`HostRunControl::Exit`] to close the native event loop.
     /// The callback receives common host events and never needs Winit types.
     pub fn run_with_host_events_control<F>(
         title: &str,
