@@ -147,7 +147,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // ApplicationController owns emulator cores that are not Send.
             // Keep the backend/runtime on the UI thread; only graphics setup is
             // moved to the startup worker.
-            let mut ready_backend = Backend::new(config);
+            let mut ready_backend = Backend::new(config.clone());
             ready_backend.updates.start_check();
             app = Some(ready_backend);
             dirty = true;
