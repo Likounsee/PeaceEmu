@@ -277,6 +277,7 @@ impl Canvas {
     }
 
     pub fn present(&self, out: &mut Framebuffer, destination: Rect) {
+        let _profile_scope = ghostengine::ProfileScope::new("ui::copy_to_host_framebuffer", file!(), line!(), module_path!());
         if out.width() == W && out.height() == H {
             // Chemin courant sans texture intermédiaire, allocation ni filtrage.
             let _ = out.copy_pixels_from(self.fb.pixels());
