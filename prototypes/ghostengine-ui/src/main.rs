@@ -124,6 +124,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .as_mut()
                     .expect("graphics initialization was checked");
                 let (ow, oh) = (out.width().max(1), out.height().max(1));
+                if let Err(error) = canvas.resize_to(ow, oh) {
+                    eprintln!("PeaceEmu framebuffer resize failed: {error}");
+                    return HostRunControl::Exit;
+                }
                 let scale = (ow as f32 / W as f32).min(oh as f32 / H as f32);
                 let (dw, dh) = (
                     ((W as f32 * scale) as u32).max(1),
@@ -143,11 +147,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         Color::rgb(230, 235, 242),
                         W,
                     );
-                    if ow != W || oh != H {
-                        if let Err(error) = canvas.sync_present_texture() {
-                            eprintln!("Failed to prepare startup screen: {error}");
-                        }
-                    }
                     splash_rendered = true;
                     canvas.present(out, Rect::new(dx, dy, dw, dh));
                     return HostRunControl::RedrawAfter(Duration::from_millis(16));
@@ -185,6 +184,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return HostRunControl::Exit;
             }
             let (ow, oh) = (out.width().max(1), out.height().max(1));
+            let resized = canvas.fb.width() != ow || canvas.fb.height() != oh;
+            if let Err(error) = canvas.resize_to(ow, oh) {
+                eprintln!("PeaceEmu framebuffer resize failed: {error}");
+                return HostRunControl::Exit;
+            }
+            dirty |= resized;
             let k = (ow as f32 / W as f32).min(oh as f32 / H as f32);
             let (dw, dh) = (
                 ((W as f32 * k) as u32).max(1),
@@ -281,22 +286,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             let mut rendered = false;
             if dirty {
-                let native_size = ow == W && oh == H;
-                if native_size {
-                    // Le framebuffer hôte devient temporairement le framebuffer de travail :
-                    // un échange O(1) remplace la copie complète de 5,76 Mo.
-                    std::mem::swap(&mut canvas.fb, out);
-                }
+                // Le Canvas est désormais à la résolution physique du drawable.
+                // On dessine directement dans le framebuffer natif : aucun
+                // agrandissement d'une image 1600x900 et aucune texture floue.
+                std::mem::swap(&mut canvas.fb, out);
                 pages::render(&mut *canvas, &mut *app);
-                if native_size {
-                    std::mem::swap(&mut canvas.fb, out);
-                } else {
-                    if let Err(error) = canvas.sync_present_texture() {
-                        eprintln!("Failed to refresh UI presentation texture: {error}");
-                    }
-                    out.clear(Color::BLACK);
-                    canvas.present(out, Rect::new(dx, dy, dw, dh));
-                }
+                std::mem::swap(&mut canvas.fb, out);
                 dirty = false;
                 rendered = true;
             }
