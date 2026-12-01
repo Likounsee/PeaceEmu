@@ -84,7 +84,10 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
     app.search.clear();
 
     // langue enregistrée dans la configuration partagée
-    app.apply(Action::Language);
+    app.apply(Action::ToggleLanguageMenu);
+    assert!(app.language_menu_open);
+    app.apply(Action::SetLanguage(1));
+    assert!(!app.language_menu_open);
     assert_eq!(
         preferences::load_preferences(&config)
             .unwrap()
@@ -104,7 +107,7 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
         shot(&canvas, &format!("en-{page:?}-{tab}"));
     }
     assert_eq!(crate::i18n::translate(true, "Bibliothèque"), "Library");
-    app.apply(Action::Language);
+    app.apply(Action::SetLanguage(0));
 
     // sessions : commandes, arrêt conservé dans la liste, puis retrait
     #[cfg(unix)]
