@@ -1033,7 +1033,15 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         .map_or("Français", |(_, name)| *name);
     c.bx(x + 28, top + 430, 300, 40, 8, t.inner);
     c.text(x + 42, top + 456, current_language, 15.0, Medium, t.fg, 250);
-    c.text(x + 302, top + 456, if app.language_menu_open { "▴" } else { "▾" }, 16.0, Medium, t.dim, 20);
+    c.text(
+        x + 302,
+        top + 456,
+        if app.language_menu_open { "▴" } else { "▾" },
+        16.0,
+        Medium,
+        t.dim,
+        20,
+    );
     c.hit(x + 28, top + 430, 300, 40, Action::ToggleLanguageMenu);
     if app.language_menu_open {
         let menu_y = top + 474;
@@ -1048,7 +1056,15 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
             if selected {
                 c.bx(item_x, row_y + 1, 142, 28, 6, t.inner);
             }
-            c.text(item_x + 8, row_y + 20, name, 13.0, if selected { Bold } else { Regular }, t.fg, 130);
+            c.text(
+                item_x + 8,
+                row_y + 20,
+                name,
+                13.0,
+                if selected { Bold } else { Regular },
+                t.fg,
+                130,
+            );
             c.hit(item_x, row_y, 142, row_height as u32, Action::SetLanguage(index));
         }
     }
