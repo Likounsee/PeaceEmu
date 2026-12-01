@@ -46,6 +46,11 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
         .all(|&i| app.games[i].console == "Game Boy"));
     app.apply(Action::Filter(0));
 
+    // La navigation ne propose plus deux pages identiques pour les jeux et sessions.
+    assert_eq!(pages::NAV.len(), 5);
+    assert!(pages::NAV.iter().any(|(page, _)| *page == Page::Library));
+    assert!(pages::NAV.iter().any(|(page, _)| *page == Page::Sessions));
+
     // tous les écrans, tous les styles, avec et sans défilement
     let mut canvas = Canvas::new().unwrap();
     for style in 0..3 {
@@ -53,7 +58,6 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
         for (page, tab) in [
             (Page::Home, 0),
             (Page::Library, 0),
-            (Page::Game, 0),
             (Page::Sessions, 0),
             (Page::Systems, 0),
             (Page::Settings, 0),
