@@ -812,89 +812,100 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
     }
 }
 
-pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32) {
-    c.text(
-        x + 28,
-        top + 44,
-        "Couleur d'accentuation",
-        17.0,
-        Medium,
-        t.fg,
-        300,
-    );
-    for (i, [r, g, b]) in ACCENTS.into_iter().enumerate() {
-        let cx = x + 28 + i as i32 * 60;
-        if app.accent == [r, g, b] {
-            c.bx(cx - 4, top + 60, 52, 52, 26, t.fg);
-        }
-        c.bx(cx, top + 64, 44, 44, 22, Color::rgb(r, g, b));
-        c.hit(cx, top + 64, 44, 44, Action::Accent(i));
-    }
-    let hex = if app.typing == Typing::Hex {
-        format!("{}|", app.edit)
-    } else {
-        format!(
-            "{} #{:02X}{:02X}{:02X}",
-            l(app, "Personnalisée", "Custom"),
-            app.accent[0],
-            app.accent[1],
-            app.accent[2]
-        )
+fn rgb_to_hsv(rgb: [u8; 3]) -> (f32, f32, f32) {
+    let r = f32::from(rgb[0]) / 255.0; let g = f32::from(rgb[1]) / 255.0; let b = f32::from(rgb[2]) / 255.0;
+    let max = r.max(g).max(b); let min = r.min(g).min(b); let delta = max - min;
+    let hue = if delta <= f32::EPSILON { 0.0 }
+        else if max == r { 60.0 * ((g - b) / delta).rem_euclid(6.0) }
+        else if max == g { 60.0 * ((b - r) / delta + 2.0) }
+        else { 60.0 * ((r - g) / delta + 4.0) };
+    (hue.rem_euclid(360.0), if max <= f32::EPSILON { 0.0 } else { delta / max }, max)
+}
+
+fn hsv_to_rgb(hue: f32, saturation: f32, value: f32) -> [u8; 3] {
+    let h = hue.rem_euclid(360.0) / 60.0; let s = saturation.clamp(0.0, 1.0); let v = value.clamp(0.0, 1.0);
+    let chroma = v * s; let secondary = chroma * (1.0 - (h.rem_euclid(2.0) - 1.0).abs());
+    let (r, g, b) = match h as u32 {
+        0 => (chroma, secondary, 0.0), 1 => (secondary, chroma, 0.0),
+        2 => (0.0, chroma, secondary), 3 => (0.0, secondary, chroma),
+        4 => (secondary, 0.0, chroma), _ => (chroma, 0.0, secondary),
     };
-    button(
-        c,
-        t,
-        (x + 400, top + 65, 260),
-        &hex,
-        app.typing == Typing::Hex,
-        Some(Action::HexAccent),
-    );
-    c.text(
-        x + 28,
-        top + 154,
-        "Luminosité du thème",
-        17.0,
-        Medium,
-        t.fg,
-        500,
-    );
-    button(
-        c,
-        t,
-        (x + 28, top + 174, 130),
-        "Clair",
-        !app.dark,
-        Some(Action::Dark(false)),
-    );
-    button(
-        c,
-        t,
-        (x + 170, top + 174, 130),
-        "Sombre",
-        app.dark,
-        Some(Action::Dark(true)),
-    );
-    c.text(x + 28, top + 264, "Langue", 17.0, Medium, t.fg, 300);
-    button(
-        c,
-        t,
-        (x + 28, top + 284, 220),
-        if app.english() {
-            "English → Français"
-        } else {
-            "Français → English"
-        },
-        false,
-        Some(Action::Language),
-    );
-    button(
-        c,
-        t,
-        (x + 262, top + 284, 300),
-        "Rétablir les valeurs par défaut",
-        false,
-        Some(Action::ResetAppearance),
-    );
+    let m = v - chroma; let byte = |n: f32| ((n + m) * 255.0).round().clamp(0.0, 255.0) as u8;
+    [byte(r), byte(g), byte(b)]
+}
+
+pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32) {
+    let (hue, saturation, brightness) = rgb_to_hsv(app.accent);
+    let px = x + 28; let py = top + 62; let plane_w = 300_u32; let plane_h = 128_u32;
+    let hue_color = hsv_to_rgb(hue, 1.0, 1.0);
+    c.text(x + 28, top + 38, "Couleur d'accentuation", 17.0, Medium, t.fg, 320);
+
+    c.bx(px, py, plane_w, plane_h, 8, Color::rgb(hue_color[0], hue_color[1], hue_color[2]));
+    c.gradient_stops((px, py, plane_w, plane_h),
+        &[(0.0, Color::WHITE), (1.0, Color::rgba(255, 255, 255, 0))], true);
+    c.gradient_stops((px, py, plane_w, plane_h),
+        &[(0.0, Color::rgba(0, 0, 0, 0)), (1.0, Color::BLACK)], false);
+    let mx = px + (saturation * (plane_w - 1) as f32).round() as i32;
+    let my = py + ((1.0 - brightness) * (plane_h - 1) as f32).round() as i32;
+    c.bx(mx - 7, my - 7, 14, 14, 7, Color::BLACK);
+    c.bx(mx - 4, my - 4, 8, 8, 4, Color::WHITE);
+    c.hit(px, py, plane_w, plane_h, Action::AccentSvPicker);
+
+    let hy = py + plane_h as i32 + 12;
+    let hue_stops = [
+        (0.0, Color::rgb(255, 0, 0)), (0.1667, Color::rgb(255, 255, 0)),
+        (0.3333, Color::rgb(0, 255, 0)), (0.5, Color::rgb(0, 255, 255)),
+        (0.6667, Color::rgb(0, 0, 255)), (0.8333, Color::rgb(255, 0, 255)),
+        (1.0, Color::rgb(255, 0, 0)),
+    ];
+    c.gradient_stops((px, hy, plane_w, 14), &hue_stops, true);
+    let hue_x = px + (hue / 360.0 * (plane_w - 1) as f32).round() as i32;
+    c.bx(hue_x - 3, hy - 3, 6, 20, 3, Color::WHITE);
+    c.hit(px, hy - 3, plane_w, 20, Action::AccentHuePicker);
+
+    let vx = x + 365; let vy = top + 58;
+    let values = [
+        ("H", format!("{hue:.0}°"), 0_u8, 5_i16),
+        ("S", format!("{:.0}%", saturation * 100.0), 1, 5),
+        ("V", format!("{:.0}%", brightness * 100.0), 2, 5),
+        ("R", app.accent[0].to_string(), 3, 8),
+        ("G", app.accent[1].to_string(), 4, 8),
+        ("B", app.accent[2].to_string(), 5, 8),
+    ];
+    for (label, shown, component, step) in values.iter() {
+        let yy = vy + values.iter().position(|v| v.0 == *label).unwrap_or(0) as i32 * 28;
+        c.text(vx, yy + 17, label, 13.0, Medium, t.dim, 22);
+        c.text(vx + 24, yy + 17, shown, 13.0, Medium, t.fg, 58);
+        let minus_x = vx + 92;
+        c.bx(minus_x, yy, 24, 24, 6, t.inner);
+        c.text(minus_x + 7, yy + 17, "−", 14.0, Bold, t.fg, 18);
+        c.hit(minus_x, yy, 24, 24, Action::AdjustAccentComponent(*component, -*step));
+        c.bx(minus_x + 30, yy, 24, 24, 6, t.inner);
+        c.text(minus_x + 37, yy + 17, "+", 14.0, Bold, t.fg, 18);
+        c.hit(minus_x + 30, yy, 24, 24, Action::AdjustAccentComponent(*component, *step));
+    }
+
+    let hex = if app.typing == Typing::Hex { format!("HEX  {}|", app.edit) }
+        else { format!("HEX  #{:02X}{:02X}{:02X}", app.accent[0], app.accent[1], app.accent[2]) };
+    button(c, t, (vx, top + 238, 210), &hex, app.typing == Typing::Hex, Some(Action::HexAccent));
+
+    c.text(x + 28, top + 238, "Préréglages", 13.0, Medium, t.dim, 130);
+    for (i, [r, g, b]) in ACCENTS.into_iter().enumerate() {
+        let cx = x + 28 + i as i32 * 44;
+        if app.accent == [r, g, b] { c.bx(cx - 3, top + 260, 34, 34, 17, t.fg); }
+        c.bx(cx, top + 263, 28, 28, 14, Color::rgb(r, g, b));
+        c.hit(cx - 2, top + 261, 32, 32, Action::Accent(i));
+    }
+
+    c.text(x + 28, top + 316, "Luminosité du thème", 17.0, Medium, t.fg, 500);
+    button(c, t, (x + 28, top + 338, 130), "Clair", !app.dark, Some(Action::Dark(false)));
+    button(c, t, (x + 170, top + 338, 130), "Sombre", app.dark, Some(Action::Dark(true)));
+    c.text(x + 28, top + 408, "Langue", 17.0, Medium, t.fg, 300);
+    button(c, t, (x + 28, top + 430, 220),
+        if app.english() { "English → Français" } else { "Français → English" },
+        false, Some(Action::Language));
+    button(c, t, (x + 262, top + 430, 300), "Rétablir les valeurs par défaut",
+        false, Some(Action::ResetAppearance));
 }
 
 pub fn application_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32, w: u32) {
