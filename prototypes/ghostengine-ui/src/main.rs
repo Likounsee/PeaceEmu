@@ -150,10 +150,3 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn window_icon() -> Result<(Vec<u8>, u32, u32), ::image::ImageError> {
-    let rgba = ::image::load_from_memory(include_bytes!("../assets/bird.png"))?
-        .resize(256, 256, ::image::imageops::FilterType::Lanczos3)
-        .into_rgba8();
-    let (width, height) = rgba.dimensions();
-    Ok((rgba.into_raw(), width, height))
-}
