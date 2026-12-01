@@ -73,7 +73,9 @@ impl Canvas {
             .map(|h| h.1)
     }
     pub fn bx(&mut self, x: i32, y: i32, w: u32, h: u32, radius: u32, color: Color) {
-        fill_rounded_rect_aa(&mut self.fb, rect(x, y, w, h), radius, color);
+        // Les formes d'interface privilégient le remplissage par scanlines :
+        // bien moins coûteux que le calcul de couverture AA sur chaque pixel.
+        fill_rounded_rect(&mut self.fb, rect(x, y, w, h), radius, color);
     }
     pub fn width(&self, text: &str, size: f32, weight: Weight) -> f32 {
         let key = (text.to_owned(), size.to_bits(), weight as usize);
@@ -179,7 +181,7 @@ impl Canvas {
                     &mut self.fb,
                     texture,
                     rect(x, y, w, h),
-                    TextureFilter::Bilinear,
+                    TextureFilter::Nearest,
                     Rect::new(0, 0, W, H),
                 );
                 return;
