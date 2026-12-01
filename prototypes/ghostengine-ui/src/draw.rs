@@ -201,12 +201,13 @@ impl Canvas {
     pub fn logo(&mut self, x: i32, y: i32, w: u32) {
         let h = w * self.bird.height() / self.bird.width();
         let area = self.scaled_rect(x, y, w, h);
+        let clip = Rect::new(0, 0, self.fb.width(), self.fb.height());
         draw_texture_clipped(
             &mut self.fb,
             &self.bird,
             area,
             TextureFilter::Bilinear,
-            Rect::new(0, 0, self.fb.width(), self.fb.height()),
+            clip,
         );
     }
     pub fn gradient_stops(
@@ -357,7 +358,7 @@ impl Canvas {
         };
         glow(
             &mut self.fb,
-            (W as i32 / 3),
+            W as i32 / 3,
             0,
             640.0,
             if dark { 40 } else { 26 },
@@ -396,12 +397,13 @@ impl Canvas {
         if let Some(path) = image {
             if let Some(Some(texture)) = self.covers.get(path) {
                 let area = self.scaled_rect(x, y, w, h);
+                let clip = Rect::new(0, 0, self.fb.width(), self.fb.height());
                 draw_texture_clipped(
                     &mut self.fb,
                     texture,
                     area,
                     TextureFilter::Bilinear,
-                    Rect::new(0, 0, self.fb.width(), self.fb.height()),
+                    clip,
                 );
                 return;
             }
