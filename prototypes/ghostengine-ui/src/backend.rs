@@ -297,7 +297,9 @@ impl Backend {
             .entries()
             .map(|entry| {
                 let path = entry.path().to_path_buf();
-                let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+                let console = console_of(
+                    path.extension().and_then(|e| e.to_str()).unwrap_or(""),
+                );
                 let validation = match entry.validation() {
                     ContentValidation::Rejected(reason) => format!("Refusée : {reason}"),
                     ContentValidation::Accepted => "Acceptée au dernier lancement".into(),
@@ -318,7 +320,7 @@ impl Backend {
                     title,
                     search_title,
                     search_path,
-                    console: console_of(extension),
+                    console,
                     size: entry.size_bytes(),
                     available: entry.availability() == ContentAvailability::Available,
                     validation,
