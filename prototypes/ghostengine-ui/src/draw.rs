@@ -73,9 +73,13 @@ impl Canvas {
             .map(|h| h.1)
     }
     pub fn bx(&mut self, x: i32, y: i32, w: u32, h: u32, radius: u32, color: Color) {
-        // Les formes d'interface privilégient le remplissage par scanlines :
-        // bien moins coûteux que le calcul de couverture AA sur chaque pixel.
-        fill_rounded_rect(&mut self.fb, rect(x, y, w, h), radius, color);
+        if color.a == 255 {
+            // Les surfaces opaques utilisent le remplissage scanline rapide.
+            fill_rounded_rect(&mut self.fb, rect(x, y, w, h), radius, color);
+        } else {
+            // Les couleurs translucides conservent le compositing alpha et l'AA.
+            fill_rounded_rect_aa(&mut self.fb, rect(x, y, w, h), radius, color);
+        }
     }
     pub fn width(&self, text: &str, size: f32, weight: Weight) -> f32 {
         let key = (text.to_owned(), size.to_bits(), weight as usize);
