@@ -1,6 +1,6 @@
 //! État de l'application : tout passe par le code réel de PeaceEmu.
 
-use crate::key_bindings::KeyBindings;
+use crate::key_bindings::{Key, KeyBindings};
 use crate::{game_covers, game_names, nes_module_manager as nes, preferences, validation_history};
 use emulation_core::module_management::ModuleId;
 use emulation_core::module_state_store::{default_user_state_path, ModuleStateStore};
@@ -894,8 +894,8 @@ fn record_module(version: Option<&str>) -> Result<(), String> {
 }
 
 /// Touche enfoncée pendant cette image.
-pub fn pressed_key(input: &InputState) -> Option<egui::Key> {
-    use egui::Key;
+pub fn pressed_key(input: &InputState) -> Option<Key> {
+    use crate::key_bindings::Key;
     let named = [
         (input.left_pressed, Key::ArrowLeft),
         (input.right_pressed, Key::ArrowRight),
