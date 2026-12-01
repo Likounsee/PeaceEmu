@@ -14,7 +14,7 @@ pub fn l<'a>(app: &Backend, fr: &'a str, en: &'a str) -> &'a str {
     }
 }
 
-const NAV: [(Page, &str); 5] = [
+pub const NAV: [(Page, &str); 5] = [
     (Page::Home, "Accueil"),
     (Page::Library, "Bibliothèque"),
     (Page::Sessions, "Sessions"),
