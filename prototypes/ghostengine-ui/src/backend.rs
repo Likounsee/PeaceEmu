@@ -80,7 +80,8 @@ pub enum Action {
     SessionDiagnostics(usize),
     ResetName,
     RemoveCover,
-    Language,
+    ToggleLanguageMenu,
+    SetLanguage(usize),
     ResetAppearance,
     CheckUpdate,
     DownloadUpdate,
@@ -159,6 +160,7 @@ pub struct Backend {
     pub dark: bool,
     pub accent: [u8; 3],
     pub language: String,
+    pub language_menu_open: bool,
     pub turbo_speed: f32,
     pub turbo_mute: bool,
     pub message: String,
@@ -271,6 +273,7 @@ impl Backend {
             dark: true,
             accent: ACCENTS[0],
             language: preferences::system_language(),
+            language_menu_open: false,
             turbo_speed: 4.0,
             turbo_mute: false,
             message: String::new(),
@@ -717,14 +720,21 @@ impl Backend {
                     }
                 }
             }
-            Action::Language => {
-                self.language = if self.language == "en" {
-                    "fr".into()
-                } else {
-                    "en".into()
-                };
-                self.message.clear();
-                self.save();
+            Action::ToggleLanguageMenu => {
+                self.language_menu_open = !self.language_menu_open;
+            }
+            Action::SetLanguage(index) => {
+                const LANGUAGES: [&str; 12] = [
+                    "fr", "en", "es", "de", "it", "pt", "nl", "pl", "ru", "ja", "ko", "zh-CN",
+                ];
+                if let Some(language) = LANGUAGES.get(index) {
+                    if self.language != *language {
+                        self.language = (*language).to_owned();
+                        self.message.clear();
+                        self.save();
+                    }
+                }
+                self.language_menu_open = false;
             }
             Action::ResetAppearance => {
                 self.accent = ACCENTS[0];
