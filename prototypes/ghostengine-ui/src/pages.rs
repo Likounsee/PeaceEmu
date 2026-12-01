@@ -132,11 +132,7 @@ pub fn rows(
 }
 
 fn shell(c: &mut Canvas, app: &Backend, t: Theme) {
-    c.gradient_cached(
-        (0, app.dark),
-        if app.dark { 0x0e3a4a } else { 0xe7f0ed },
-        if app.dark { 0x05090f } else { 0xf4f7f5 },
-    );
+    c.accent_background_cached(app.dark, app.accent);
     c.logo(24, 28, 48);
     c.text(84, 60, "PeaceEmu", 24.0, Bold, t.fg, 160);
     for (i, (page, label)) in NAV.iter().enumerate() {
