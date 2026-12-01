@@ -94,9 +94,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut splash_rendered = false;
     let mut dirty = true;
     let mut accent_drag: Option<Action> = None;
-    // GhostEngine expose actuellement le titre, les dimensions et le redimensionnement.
-    // Le plein écran et l'icône attendent une extension de son API native.
-    let window = HostWindowConfig::new("PeaceEmu", W, H);
+    // Démarrer en plein écran sans perdre le redimensionnement ni le retour
+    // en mode fenêtré (F11 ou Alt+Entrée). Le host transmet chaque changement
+    // de dimensions ; l'interface est alors recalculée dans le viewport courant.
+    let mut window = HostWindowConfig::new("PeaceEmu", W, H);
+    window.fullscreen = true;
+    window.fullscreen_hotkeys = true;
     let run_result =
         NativeWindowSurface::run_with_config_control(window, move |out, events, clipboard| {
             if canvas.is_none() {
