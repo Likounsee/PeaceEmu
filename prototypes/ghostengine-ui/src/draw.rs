@@ -131,20 +131,10 @@ impl Canvas {
         let radius = (radius as f32 * self.scale).round() as u32;
         if color.a == 255 {
             // Les surfaces opaques utilisent le remplissage scanline rapide.
-            fill_rounded_rect(
-                &mut self.fb,
-                area,
-                radius,
-                color,
-            );
+            fill_rounded_rect(&mut self.fb, area, radius, color);
         } else {
             // Les couleurs translucides conservent le compositing alpha et l'AA.
-            fill_rounded_rect_aa(
-                &mut self.fb,
-                self.scaled_rect(x, y, w, h),
-                (radius as f32 * self.scale).round() as u32,
-                color,
-            );
+            fill_rounded_rect_aa(&mut self.fb, area, radius, color);
         }
     }
     pub fn width(&self, text: &str, size: f32, weight: Weight) -> f32 {
