@@ -248,10 +248,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 }
                 if input.left_mouse_released {
-                    if let (Some(action), Some(p)) = (accent_drag.take(), input.mouse_position) {
-                        let x = ((p.x as f32 - dx as f32) / k) as i32;
-                        let y = ((p.y as f32 - dy as f32) / k) as i32;
-                        let _ = app.update_accent_picker(action, x, y);
+                    if let Some(action) = accent_drag.take() {
+                        if let Some(p) = input.mouse_position {
+                            let x = ((p.x as f32 - dx as f32) / k) as i32;
+                            let y = ((p.y as f32 - dy as f32) / k) as i32;
+                            let _ = app.update_accent_picker(action, x, y);
+                        }
                         app.apply(Action::CommitAccentPicker);
                         dirty = true;
                     }
