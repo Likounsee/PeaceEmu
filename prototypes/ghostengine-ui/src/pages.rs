@@ -49,9 +49,9 @@ fn theme(app: &Backend) -> Theme {
             dim: rgb(0x9fb4bb),
             acc,
             onacc,
-            x: 280,
-            w: 1288,
-            y: 32,
+            x: 64,
+            w: 1472,
+            y: 118,
         },
         0 => Theme {
             card: rgb(0xffffff),
@@ -60,9 +60,9 @@ fn theme(app: &Backend) -> Theme {
             dim: rgb(0x566b64),
             acc,
             onacc,
-            x: 280,
-            w: 1288,
-            y: 32,
+            x: 64,
+            w: 1472,
+            y: 118,
         },
         _ if app.dark => Theme {
             card: rgb(0x171d25),
@@ -71,9 +71,9 @@ fn theme(app: &Backend) -> Theme {
             dim: rgb(0x8d99a8),
             acc,
             onacc,
-            x: 280,
-            w: 1288,
-            y: 32,
+            x: 64,
+            w: 1472,
+            y: 118,
         },
         _ => Theme {
             card: rgb(0xffffff),
@@ -82,9 +82,9 @@ fn theme(app: &Backend) -> Theme {
             dim: rgb(0x657482),
             acc,
             onacc,
-            x: 280,
-            w: 1288,
-            y: 32,
+            x: 64,
+            w: 1472,
+            y: 118,
         },
     }
 }
@@ -155,14 +155,8 @@ pub fn rows(
 
 fn shell(c: &mut Canvas, app: &Backend, t: Theme) {
     match (app.style, app.dark) {
-        (0, true) => {
-            c.gradient_cached((0, true), 0x0e3a4a, 0x05090f);
-            c.bx(0, 0, 248, H, 0, rgba(0x000000, 42));
-        }
-        (0, false) => {
-            c.gradient_cached((0, false), 0xe7f0ed, 0xf4f7f5);
-            c.bx(0, 0, 248, H, 0, rgba(0xffffff, 190));
-        }
+        (0, true) => c.gradient_cached((0, true), 0x0e3a4a, 0x05090f),
+        (0, false) => c.gradient_cached((0, false), 0xe7f0ed, 0xf4f7f5),
         (_, true) => {
             c.fb.clear(rgb(0x0f1217));
             c.bx(0, 0, 248, H, 0, rgb(0x151a21));
@@ -172,38 +166,47 @@ fn shell(c: &mut Canvas, app: &Backend, t: Theme) {
             c.bx(0, 0, 248, H, 0, rgb(0xe7edf1));
         }
     }
-
     c.logo(24, 28, 48);
     c.text(84, 60, "PeaceEmu", 24.0, Bold, t.fg, 160);
-
-    // Navigation latérale commune aux dispositions console et bureau.
     for (i, (page, label)) in NAV.iter().enumerate() {
-        let y = 104 + i as i32 * 48;
         let on = app.page == *page;
-        if on {
-            c.bx(12, y, 224, 42, 10, t.inner);
-            c.bx(12, y + 10, 4, 22, 2, t.acc);
+        if app.style == 1 {
+            let y = 104 + i as i32 * 48;
+            if on {
+                c.bx(12, y, 224, 42, 10, t.inner);
+                c.bx(12, y + 10, 4, 22, 2, t.acc);
+            }
+            c.text(
+                36,
+                y + 27,
+                label,
+                17.0,
+                if on { Bold } else { Medium },
+                if on { t.fg } else { t.dim },
+                190,
+            );
+            c.hit(12, y, 224, 42, Action::Go(*page));
+        } else {
+            button(
+                c,
+                t,
+                (330 + i as i32 * 202, 34, 190),
+                label,
+                on,
+                Some(Action::Go(*page)),
+            );
         }
-        c.text(
-            36,
-            y + 27,
-            label,
-            17.0,
-            if on { Bold } else { Medium },
-            if on { t.fg } else { t.dim },
-            190,
-        );
-        c.hit(12, y, 224, 42, Action::Go(*page));
     }
-
-    c.text(28, 430, "CONSOLES", 12.0, Bold, t.dim, 190);
-    for (i, console) in app.consoles().iter().enumerate().take(6) {
-        let y = 446 + i as i32 * 42;
-        if app.filter == i && app.page == Page::Library {
-            c.bx(12, y, 224, 38, 10, t.inner);
+    if app.style == 1 {
+        c.text(28, 430, "CONSOLES", 12.0, Bold, t.dim, 190);
+        for (i, console) in app.consoles().iter().enumerate().take(6) {
+            let y = 446 + i as i32 * 42;
+            if app.filter == i && app.page == Page::Library {
+                c.bx(12, y, 224, 38, 10, t.inner);
+            }
+            c.text(28, y + 25, console, 16.0, Medium, t.fg, 190);
+            c.hit(12, y, 224, 38, Action::Filter(i));
         }
-        c.text(28, y + 25, console, 16.0, Medium, t.fg, 190);
-        c.hit(12, y, 224, 38, Action::Filter(i));
     }
 }
 
