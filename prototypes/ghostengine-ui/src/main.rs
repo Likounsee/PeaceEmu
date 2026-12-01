@@ -218,10 +218,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             || input.super_down));
                 let clicked = input.left_mouse_pressed;
                 let scrolled = input.scroll_delta_y != 0;
-                dirty |= keyboard_activity || clicked || scrolled;
+                dirty |= keyboard_activity;
                 app.keyboard(&input);
                 if scrolled {
+                    let previous_scroll = app.scroll;
                     app.apply(Action::Scroll(input.scroll_delta_y.signum()));
+                    dirty |= app.scroll != previous_scroll;
                 }
                 if clicked {
                     if let Some(p) = input.mouse_position {
@@ -229,7 +231,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let y = ((p.y as f32 - dy as f32) / k) as i32;
                         if let Some(action) = canvas.hit_at(x, y) {
                             app.apply(action);
-                            // Rendering is batched through the dirty path below.
+                            // A click outside an interactive element does not redraw the page.
+                            dirty = true;
                         }
                     }
                 }
