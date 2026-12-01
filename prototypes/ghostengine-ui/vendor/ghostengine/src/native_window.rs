@@ -495,10 +495,12 @@ where
                     event_loop.exit();
                     return;
                 }
-                if let Err(error) = self.present() {
-                    self.failure = Some(error);
-                    event_loop.exit();
-                    return;
+                if should_present(control) {
+                    if let Err(error) = self.present() {
+                        self.failure = Some(error);
+                        event_loop.exit();
+                        return;
+                    }
                 }
                 match control {
                     HostRunControl::Redraw => {
@@ -510,7 +512,8 @@ where
                             }
                         }
                     }
-                    HostRunControl::RedrawAfter(delay) => {
+                    HostRunControl::RedrawAfter(delay)
+                    | HostRunControl::RedrawAfterWithoutPresent(delay) => {
                         if !drawable_size_is_nonzero(self.drawable_size.0, self.drawable_size.1) {
                             // Do not burn CPU rendering invisible animation frames
                             // while minimized. A restore/resize event requests the
@@ -527,7 +530,7 @@ where
                             event_loop.set_control_flow(ControlFlow::Wait);
                         }
                     }
-                    HostRunControl::Wait => {
+                    HostRunControl::Wait | HostRunControl::WaitWithoutPresent => {
                         self.redraw_deadline = None;
                         event_loop.set_control_flow(ControlFlow::Wait);
                     }
@@ -573,6 +576,15 @@ where
             _ => {}
         }
     }
+}
+
+/// Returns whether the callback requested a framebuffer presentation.
+fn should_present(control: HostRunControl) -> bool {
+    !matches!(
+        control,
+        HostRunControl::WaitWithoutPresent
+            | HostRunControl::RedrawAfterWithoutPresent(_)
+    )
 }
 
 /// The legacy input-only callback cannot inspect lifecycle events, so
