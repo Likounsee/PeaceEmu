@@ -108,4 +108,3 @@ pub(crate) fn turbo_bar(c: &mut Canvas, app: &Backend, t: Theme, x: i32, y: i32)
         Some(Action::TurboMute),
     );
 }
-
