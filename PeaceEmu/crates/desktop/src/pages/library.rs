@@ -296,7 +296,8 @@ pub fn detail_panel(c: &mut Canvas, app: &Backend, t: Theme) {
         t.dim,
         266,
     );
-    if let Some(i) = app.running_index(&game.path) {
+    let running = app.running_index(&game.path);
+    if let Some(i) = running {
         running_controls(c, app, t, dx + 20, y + 408, i);
     } else {
         button(
@@ -324,10 +325,11 @@ pub fn detail_panel(c: &mut Canvas, app: &Backend, t: Theme) {
             Some(Action::Remove),
         );
     }
+    let info_y = if running.is_some() { y + 616 } else { y + 564 };
     button(
         c,
         t,
-        (dx + 20, y + 564, 266),
+        (dx + 20, info_y, 266),
         l(app, "Informations du fichier", "File information"),
         false,
         Some(Action::ToggleInfo),
