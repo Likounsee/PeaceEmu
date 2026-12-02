@@ -159,7 +159,11 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
     c.text(
         x + 24,
         y + 704,
-        l(app, "La bibliothèque et la gestion des sessions sont disponibles. La compatibilité dépend des cœurs intégrés.", "Library and session management are available. Compatibility depends on the cores included in this build."),
+        l(
+            app,
+            "La bibliothèque et la gestion des sessions sont disponibles. La compatibilité dépend des cœurs intégrés.",
+            "Library and session management are available. Compatibility depends on the cores included in this build.",
+        ),
         14.0,
         Regular,
         t.dim,
