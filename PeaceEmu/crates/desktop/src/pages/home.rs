@@ -77,7 +77,7 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
         false,
         Some(Action::Go(Page::Library)),
     );
-    c.bx(x, y + 262, w, 350, 16, t.card);
+    c.bx(x, y + 262, w, 458, 16, t.card);
     if app.games.is_empty() {
         c.text(
             x + 28,
@@ -137,36 +137,3 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
             Some(Action::Open(index)),
         );
     }
-    c.bx(x, y + 628, w, 92, 16, t.card);
-    c.text(
-        x + 24,
-        y + 654,
-        l(app, "ÉTAT DU PROJET", "PROJECT STATUS"),
-        12.0,
-        Bold,
-        t.dim,
-        400,
-    );
-    c.text(
-        x + 24,
-        y + 680,
-        l(app, "Développement en cours", "Actively in development"),
-        17.0,
-        Bold,
-        t.fg,
-        500,
-    );
-    c.text(
-        x + 24,
-        y + 704,
-        l(
-            app,
-            "La bibliothèque et la gestion des sessions sont disponibles. La compatibilité dépend des cœurs intégrés.",
-            "Library and session management are available. Compatibility depends on the cores included in this build.",
-        ),
-        14.0,
-        Regular,
-        t.dim,
-        w - 60,
-    );
-}
