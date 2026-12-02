@@ -1,5 +1,6 @@
 //! User-configurable desktop keyboard bindings.
 
+#[cfg(test)]
 use emulation_core::core_io::InputControl;
 use std::{fs, path::Path};
 
