@@ -66,6 +66,7 @@ pub enum Action {
     CancelCapture,
     HexAccent,
     AccentSvPicker,
+    AccentHuePicker,
     AdjustAccentComponent(u8, i16),
     CommitAccentPicker,
     TurboSet(u8),
@@ -489,6 +490,12 @@ impl Backend {
                 saturation = ((x - X) as f32 / (W - 1) as f32).clamp(0.0, 1.0);
                 value = (1.0 - (y - Y) as f32 / (H - 1) as f32).clamp(0.0, 1.0);
             }
+            Action::AccentHuePicker => {
+                const X: i32 = 92;
+                const Y: i32 = 476;
+                const W: i32 = 300;
+                hue = ((x - X) as f32 / (W - 1) as f32).clamp(0.0, 1.0) * 360.0;
+            }
             _ => return false,
         }
         self.accent = hsv_to_rgb(hue, saturation, value);
@@ -610,7 +617,7 @@ impl Backend {
                 );
                 self.typing = Typing::Hex;
             }
-            Action::AccentSvPicker => {}
+            Action::AccentSvPicker | Action::AccentHuePicker => {}
             Action::AdjustAccentComponent(component, delta) => {
                 self.adjust_accent_component(component, delta);
             }
