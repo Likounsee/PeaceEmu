@@ -192,7 +192,7 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     button(
         c,
         t,
-        (x + 28, top + 460, 300),
+        (x + 28, top + 326, 300),
         "Rétablir les valeurs par défaut",
         false,
         Some(Action::ResetAppearance),
