@@ -137,3 +137,4 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
             Some(Action::Open(index)),
         );
     }
+}
