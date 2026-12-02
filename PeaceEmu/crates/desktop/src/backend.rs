@@ -179,13 +179,8 @@ pub struct Backend {
     pub show_info: bool,
     pub import_warning: Option<String>,
     pub install_after_download: bool,
-    pack: [HashMap<String, String>; 2],
     last_click: Option<(usize, Instant)>,
     held_modifiers: [bool; 4],
-}
-
-fn language_pack(json: &str) -> HashMap<String, String> {
-    serde_json::from_str(json).unwrap_or_default()
 }
 
 fn rgb_to_hsv(rgb: [u8; 3]) -> (f32, f32, f32) {
@@ -283,14 +278,6 @@ impl Backend {
             show_info: false,
             import_warning: None,
             install_after_download: false,
-            pack: [
-                language_pack(include_str!(
-                    "../../../PeaceEmu/crates/desktop/assets/languages/fr.json"
-                )),
-                language_pack(include_str!(
-                    "../../../PeaceEmu/crates/desktop/assets/languages/en.json"
-                )),
-            ],
             last_click: None,
             held_modifiers: [false; 4],
         };
@@ -397,14 +384,6 @@ impl Backend {
     /// Message bilingue.
     pub fn say(&mut self, fr: impl Into<String>, en: impl Into<String>) {
         self.message = if self.english() { en.into() } else { fr.into() };
-    }
-
-    /// Texte officiel de l'application (fichiers de langue de PeaceEmu).
-    pub fn text(&self, key: &str) -> String {
-        self.pack[usize::from(self.english())]
-            .get(key)
-            .cloned()
-            .unwrap_or_default()
     }
 
     pub fn english(&self) -> bool {

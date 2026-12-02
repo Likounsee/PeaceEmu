@@ -29,9 +29,9 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
     );
     let metrics = [
         (
-            app.text("ui.home_page.009"),
+            l(app, "BIBLIOTHÈQUE", "LIBRARY").to_owned(),
             app.games.len().to_string(),
-            app.text("ui.home_page.010"),
+            l(app, "jeux importés", "imported items").to_owned(),
         ),
         (
             l(app, "EN COURS", "RUNNING").to_owned(),
@@ -39,9 +39,9 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
             l(app, "jeu ouvert", "game open").to_owned(),
         ),
         (
-            app.text("ui.home_page.012"),
+            l(app, "SYSTÈMES", "SYSTEMS").to_owned(),
             consoles.to_string(),
-            app.text("ui.home_page.013"),
+            l(app, "cœurs enregistrés", "registered cores").to_owned(),
         ),
     ];
     let step = (w as i32 + 16) / 3;
@@ -63,7 +63,7 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
     c.text(
         x,
         y + 236,
-        &app.text("ui.home_page.014"),
+        l(app, "Reprendre", "Pick up where you left off"),
         19.0,
         Bold,
         t.fg,
@@ -141,7 +141,7 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
     c.text(
         x + 24,
         y + 654,
-        &app.text("ui.home_page.020"),
+        l(app, "ÉTAT DU PROJET", "PROJECT STATUS"),
         12.0,
         Bold,
         t.dim,
@@ -150,7 +150,7 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
     c.text(
         x + 24,
         y + 680,
-        &app.text("ui.home_page.021"),
+        l(app, "Développement en cours", "Actively in development"),
         17.0,
         Bold,
         t.fg,
@@ -159,7 +159,7 @@ pub fn home(c: &mut Canvas, app: &Backend, t: Theme) {
     c.text(
         x + 24,
         y + 704,
-        &app.text("ui.home_page.022"),
+        l(app, "La bibliothèque et la gestion des sessions sont disponibles. La compatibilité dépend des cœurs intégrés.", "Library and session management are available. Compatibility depends on the cores included in this build."),
         14.0,
         Regular,
         t.dim,
