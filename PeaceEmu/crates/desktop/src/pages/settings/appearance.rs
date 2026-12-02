@@ -58,24 +58,8 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     c.bx(mx - 5, my - 5, 10, 10, 5, Color::WHITE);
     c.hit(px, py, plane_w, plane_h, Action::AccentSvPicker);
 
-    // Curseur horizontal de teinte.
-    let hy = py + plane_h as i32 + 12;
-    let hue_stops = [
-        (0.0, Color::rgb(255, 0, 0)),
-        (0.1667, Color::rgb(255, 255, 0)),
-        (0.3333, Color::rgb(0, 255, 0)),
-        (0.5, Color::rgb(0, 255, 255)),
-        (0.6667, Color::rgb(0, 0, 255)),
-        (0.8333, Color::rgb(255, 0, 255)),
-        (1.0, Color::rgb(255, 0, 0)),
-    ];
-    c.bx(px - 1, hy - 1, plane_w + 2, 16, 8, t.inner);
-    c.gradient_stops((px, hy, plane_w, 14), &hue_stops, true);
-    let hue_x = px + (hue / 360.0 * (plane_w - 1) as f32).round() as i32;
-    c.bx(hue_x - 4, hy - 3, 8, 20, 4, Color::BLACK);
-    c.bx(hue_x - 2, hy - 2, 4, 18, 2, Color::WHITE);
-    c.hit(px, hy - 3, plane_w, 20, Action::AccentHuePicker);
-
+    // La teinte reste réglable précisément avec les boutons H − / +.
+    // Le curseur horizontal a été retiré pour simplifier le panneau.
     // Réglages H/S/V et RGB précis, par incréments.
     let vx = x + 365;
     let vy = top + 58;
@@ -140,32 +124,6 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         c.bx(cx, top + 263, 28, 28, 14, Color::rgb(r, g, b));
         c.hit(cx - 2, top + 261, 32, 32, Action::Accent(i));
     }
-
-    c.text(
-        x + 28,
-        top + 346,
-        "Luminosité du thème",
-        17.0,
-        Medium,
-        t.fg,
-        500,
-    );
-    button(
-        c,
-        t,
-        (x + 28, top + 370, 130),
-        "Clair",
-        !app.dark,
-        Some(Action::Dark(false)),
-    );
-    button(
-        c,
-        t,
-        (x + 170, top + 370, 130),
-        "Sombre",
-        app.dark,
-        Some(Action::Dark(true)),
-    );
 
     c.text(
         x + 760,
