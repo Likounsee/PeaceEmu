@@ -17,8 +17,7 @@ struct Locale {
     missing_files_suffix: String,
 }
 
-const ENGLISH_JSON: &str =
-    include_str!("../assets/languages/ghostengine/en.json");
+const ENGLISH_JSON: &str = include_str!("../assets/languages/ghostengine/en.json");
 
 fn english_locale() -> &'static Locale {
     static LOCALE: OnceLock<Locale> = OnceLock::new();
