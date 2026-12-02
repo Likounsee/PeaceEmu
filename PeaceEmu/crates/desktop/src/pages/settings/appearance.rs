@@ -26,7 +26,14 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     // Cela évite que le remplissage rectangulaire des dégradés déborde sur
     // les quatre coins arrondis du sélecteur.
     c.bx(px - 1, py - 1, plane_w + 2, plane_h + 2, 9, t.inner);
-    c.bx(px, py, plane_w, plane_h, 8, Color::rgb(hue_color[0], hue_color[1], hue_color[2]));
+    c.bx(
+        px,
+        py,
+        plane_w,
+        plane_h,
+        8,
+        Color::rgb(hue_color[0], hue_color[1], hue_color[2]),
+    );
     const GRADIENT_INSET: i32 = 3;
     let gradient_area = (
         px + GRADIENT_INSET,
@@ -160,7 +167,15 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
         Some(Action::Dark(true)),
     );
 
-    c.text(x + 760, top + 38, "Langue de l’application", 17.0, Medium, t.fg, 300);
+    c.text(
+        x + 760,
+        top + 38,
+        "Langue de l’application",
+        17.0,
+        Medium,
+        t.fg,
+        300,
+    );
     let languages = crate::i18n::LANGUAGES;
     let current_language = languages
         .iter()
@@ -171,13 +186,27 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     // Chevron dessiné (la police n'a pas les glyphes ▴ / ▾).
     for row in 0..4 {
         let half = if app.language_menu_open { row } else { 3 - row };
-        c.bx(x + 1042 - half * 2, top + 76 + row * 3, (half * 4 + 2) as u32, 3, 1, t.dim);
+        c.bx(
+            x + 1042 - half * 2,
+            top + 76 + row * 3,
+            (half * 4 + 2) as u32,
+            3,
+            1,
+            t.dim,
+        );
     }
     c.hit(x + 760, top + 60, 300, 40, Action::ToggleLanguageMenu);
     if app.language_menu_open {
         let menu_y = top + 104;
         let row_height = 34;
-        c.bx(x + 760, menu_y, 300, languages.len() as u32 * row_height as u32 + 8, 8, t.card);
+        c.bx(
+            x + 760,
+            menu_y,
+            300,
+            languages.len() as u32 * row_height as u32 + 8,
+            8,
+            t.card,
+        );
         for (index, (code, name)) in languages.iter().enumerate() {
             let row_y = menu_y + 4 + index as i32 * row_height;
             let selected = app.language == *code;
@@ -193,7 +222,13 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
                 t.fg,
                 260,
             );
-            c.hit(x + 764, row_y, 292, row_height as u32, Action::SetLanguage(index));
+            c.hit(
+                x + 764,
+                row_y,
+                292,
+                row_height as u32,
+                Action::SetLanguage(index),
+            );
         }
     }
     button(
