@@ -339,7 +339,11 @@ fn running_controls(c: &mut Canvas, app: &Backend, t: Theme, x: i32, y: i32, ses
     let paused = app.sessions[session].paused;
     let commands = [
         (
-            l(app, if paused { "Reprendre" } else { "Pause" }, if paused { "Resume" } else { "Pause" }),
+            l(
+                app,
+                if paused { "Reprendre" } else { "Pause" },
+                if paused { "Resume" } else { "Pause" },
+            ),
             if paused { "RESUME" } else { "PAUSE" },
         ),
         (l(app, "Fermer le jeu", "Close game"), "QUIT"),
