@@ -210,7 +210,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let (x, y) = canvas.to_logical(p.x as f32, p.y as f32);
                         if let Some(action) = canvas.hit_at(x, y) {
                             app.apply(action);
-                            if matches!(action, Action::AccentSvPicker | Action::AccentHuePicker) {
+                            if matches!(action, Action::AccentSvPicker) {
                                 accent_drag = Some(action);
                                 let _ = app.update_accent_picker(action, x, y);
                             }
