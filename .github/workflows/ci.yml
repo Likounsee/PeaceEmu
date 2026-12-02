@@ -77,6 +77,22 @@ jobs:
         if: runner.os == 'Linux'
         run: cargo test --manifest-path crates/desktop/Cargo.toml --all-targets --locked
 
+      - name: Capture desktop UI screens
+        if: runner.os == 'Linux'
+        env:
+          SHOTS: ${{ runner.temp }}/peaceemu-ui-shots
+        run: |
+          mkdir -p "$SHOTS"
+          cargo test --manifest-path crates/desktop/Cargo.toml --bin peaceemu real_preferences --locked
+
+      - name: Upload desktop UI captures
+        if: runner.os == 'Linux' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: peaceemu-ui-screens
+          path: ${{ runner.temp }}/peaceemu-ui-shots/*.ppm
+          if-no-files-found: error
+
       - name: Run desktop Clippy
         if: runner.os == 'Linux'
         run: cargo clippy --manifest-path crates/desktop/Cargo.toml --all-targets --locked -- -D warnings
