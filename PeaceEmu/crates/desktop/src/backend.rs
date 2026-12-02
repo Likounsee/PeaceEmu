@@ -303,7 +303,10 @@ impl Backend {
                 app.dark = saved.dark_mode;
                 app.accent = saved.accent_rgb;
                 // une langue sans pack de traduction retombe sur le français
-                app.language = if crate::i18n::LANGUAGES.iter().any(|(code, _)| *code == saved.language) {
+                app.language = if crate::i18n::LANGUAGES
+                    .iter()
+                    .any(|(code, _)| *code == saved.language)
+                {
                     saved.language
                 } else {
                     "fr".to_owned()
@@ -343,8 +346,9 @@ impl Backend {
             .entries()
             .map(|entry| {
                 let path = entry.path().to_path_buf();
-                let console = consoles::console_of(path.extension().and_then(|e| e.to_str()).unwrap_or(""))
-                    .to_owned();
+                let console =
+                    consoles::console_of(path.extension().and_then(|e| e.to_str()).unwrap_or(""))
+                        .to_owned();
                 let validation = match entry.validation() {
                     ContentValidation::Rejected(reason) => format!("Refusée : {reason}"),
                     ContentValidation::Accepted => "Acceptée au dernier lancement".into(),
@@ -491,7 +495,6 @@ impl Backend {
     pub fn has_custom_name(&self, path: &Path) -> bool {
         self.names.contains_key(path)
     }
-
 
     pub fn key_label(&self, action: usize) -> String {
         self.keys.display_label(action, !self.english())
@@ -885,7 +888,11 @@ impl Backend {
                 "Importer des jeux"
             })
             .add_filter(
-                if self.english() { "Supported games" } else { "Jeux compatibles" },
+                if self.english() {
+                    "Supported games"
+                } else {
+                    "Jeux compatibles"
+                },
                 &consoles::import_extensions(),
             )
             .add_filter(
