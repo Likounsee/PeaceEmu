@@ -139,13 +139,10 @@ impl Canvas {
     pub fn bx(&mut self, x: i32, y: i32, w: u32, h: u32, radius: u32, color: Color) {
         let area = self.scaled_rect(x, y, w, h);
         let radius = (radius as f32 * self.scale).round() as u32;
-        if color.a == 255 {
-            // Les surfaces opaques utilisent le remplissage scanline rapide.
-            fill_rounded_rect(&mut self.fb, area, radius, color);
-        } else {
-            // Les couleurs translucides conservent le compositing alpha et l'AA.
-            fill_rounded_rect_aa(&mut self.fb, area, radius, color);
-        }
+        // Anticrénelage 4x pour toutes les surfaces arrondies, y compris
+        // les boutons opaques : leurs contours restent propres aux résolutions
+        // non natives et lors des redimensionnements de fenêtre.
+        fill_rounded_rect_aa(&mut self.fb, area, radius, color);
     }
     pub fn width(&self, text: &str, size: f32, weight: Weight) -> f32 {
         let key = (text.to_owned(), size.to_bits(), weight as usize);
