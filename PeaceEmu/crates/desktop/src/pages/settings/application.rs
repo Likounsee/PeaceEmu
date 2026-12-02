@@ -7,7 +7,15 @@ use super::super::*;
 pub fn application_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32, w: u32) {
     let column = w / 2 - 50;
     let lx = x + 28;
-    c.text(lx, top + 42, l(app, "À propos", "About"), 20.0, Bold, t.fg, column);
+    c.text(
+        lx,
+        top + 42,
+        l(app, "À propos", "About"),
+        20.0,
+        Bold,
+        t.fg,
+        column,
+    );
     c.text(
         lx,
         top + 74,
