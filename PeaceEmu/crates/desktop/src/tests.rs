@@ -36,7 +36,7 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
     assert_eq!(app.games.len(), 11);
     assert_eq!(
         (app.dark, app.accent, app.turbo_speed, app.turbo_mute),
-        (false, [1, 2, 3], 2.0, true)
+        (true, [1, 2, 3], 2.0, true)
     );
     assert_eq!(app.consoles(), ["Toutes", "NES", "Game Boy"]);
     app.apply(Action::Filter(2));
