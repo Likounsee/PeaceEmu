@@ -58,7 +58,28 @@ pub fn appearance_tab(c: &mut Canvas, app: &Backend, t: Theme, x: i32, top: i32)
     c.bx(mx - 5, my - 5, 10, 10, 5, Color::WHITE);
     c.hit(px, py, plane_w, plane_h, Action::AccentSvPicker);
 
-    // La teinte reste réglable précisément avec les boutons H − / +.
+    // Bandeau de teinte arc-en-ciel, comme dans Amethyst Launcher.
+    // Le clic/glissement sélectionne la teinte ; le carré HSV règle ensuite
+    // la saturation et la luminosité de cette teinte.
+    let hue_y = py + plane_h as i32 + 8;
+    let hue_h = 18_u32;
+    c.bx(px - 1, hue_y - 1, plane_w + 2, hue_h + 2, 6, t.inner);
+    let hue_stops = [
+        (0.0, Color::rgb(255, 0, 0)),
+        (1.0 / 6.0, Color::rgb(255, 255, 0)),
+        (2.0 / 6.0, Color::rgb(0, 255, 0)),
+        (3.0 / 6.0, Color::rgb(0, 255, 255)),
+        (4.0 / 6.0, Color::rgb(0, 0, 255)),
+        (5.0 / 6.0, Color::rgb(255, 0, 255)),
+        (1.0, Color::rgb(255, 0, 0)),
+    ];
+    c.gradient_stops((px, hue_y, plane_w, hue_h), &hue_stops, true);
+    let hue_x = px + (hue / 360.0 * (plane_w - 1) as f32).round() as i32;
+    c.bx(hue_x - 3, hue_y - 2, 6, hue_h + 4, 3, Color::WHITE);
+    c.bx(hue_x - 1, hue_y, 2, hue_h, 1, Color::BLACK);
+    c.hit(px, hue_y, plane_w, hue_h, Action::AccentHuePicker);
+
+    // La teinte reste aussi réglable précisément avec les boutons H − / +.
     // Le curseur horizontal a été retiré pour simplifier le panneau.
     // Réglages H/S/V et RGB précis, par incréments.
     let vx = x + 365;
