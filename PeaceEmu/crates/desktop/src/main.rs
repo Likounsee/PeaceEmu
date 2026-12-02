@@ -253,7 +253,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 app.shutdown();
                 return HostRunControl::Exit;
             }
-            let mut rendered = false;
             if dirty {
                 // Le Canvas est désormais à la résolution physique du drawable.
                 // On dessine directement dans le framebuffer natif : aucun
@@ -262,18 +261,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 pages::render(&mut *canvas, &mut *app);
                 std::mem::swap(&mut canvas.fb, out);
                 dirty = false;
-                rendered = true;
             }
             let control = if app.busy() || canvas.has_pending_covers() {
                 // Les sessions NES tournent dans un processus séparé. Dix sondages/s
-                // suffisent pour actualiser leur état sans présenter une image inchangée.
-                if rendered {
-                    HostRunControl::RedrawAfter(Duration::from_millis(100))
-                } else {
-                    HostRunControl::RedrawAfter(Duration::from_millis(100))
-                }
-            } else if rendered {
-                HostRunControl::Wait
+                // suffisent pour actualiser leur état sans reconstruire l'interface en continu.
+                HostRunControl::RedrawAfter(Duration::from_millis(100))
             } else {
                 HostRunControl::Wait
             };
