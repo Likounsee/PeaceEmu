@@ -80,12 +80,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut splash_rendered = false;
     let mut dirty = true;
     let mut accent_drag: Option<Action> = None;
-    // Démarrer en plein écran sans perdre le redimensionnement ni le retour
-    // en mode fenêtré (F11 ou Alt+Entrée). Le host transmet chaque changement
-    // de dimensions ; l'interface est alors recalculée dans le viewport courant.
-    let mut window = HostWindowConfig::new("PeaceEmu", W, H);
-    window.fullscreen = true;
-    window.fullscreen_hotkeys = true;
+    // Le host GhostEngine officiel gère le redimensionnement et les événements.
+    // Le plein écran du jeu reste piloté par la commande envoyée au module.
+    let window = HostWindowConfig::new("PeaceEmu", W, H);
     let run_result =
         NativeWindowSurface::run_with_config_control(window, move |out, events, clipboard| {
             if canvas.is_none() {
@@ -273,12 +270,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if rendered {
                     HostRunControl::RedrawAfter(Duration::from_millis(100))
                 } else {
-                    HostRunControl::RedrawAfterWithoutPresent(Duration::from_millis(100))
+                    HostRunControl::RedrawAfter(Duration::from_millis(100))
                 }
             } else if rendered {
                 HostRunControl::Wait
             } else {
-                HostRunControl::WaitWithoutPresent
+                HostRunControl::Wait
             };
             ghostengine::Profiler::report_live_if_due();
             control
