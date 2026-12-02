@@ -66,7 +66,6 @@ pub enum Action {
     CancelCapture,
     HexAccent,
     AccentSvPicker,
-    AccentHuePicker,
     AdjustAccentComponent(u8, i16),
     CommitAccentPicker,
     TurboSet(u8),
@@ -75,7 +74,6 @@ pub enum Action {
     Capture(usize),
     ResetKeys,
     Accent(usize),
-    Dark(bool),
     TurboMute,
     CopyDiagnostics,
     ResetName,
@@ -287,7 +285,6 @@ impl Backend {
         };
         match preferences::load_preferences(&path) {
             Ok(Some(saved)) => {
-                app.dark = saved.dark_mode;
                 app.accent = saved.accent_rgb;
                 // une langue sans pack de traduction retombe sur le français
                 app.language = if crate::i18n::LANGUAGES
@@ -492,11 +489,6 @@ impl Backend {
                 saturation = ((x - X) as f32 / (W - 1) as f32).clamp(0.0, 1.0);
                 value = (1.0 - (y - Y) as f32 / (H - 1) as f32).clamp(0.0, 1.0);
             }
-            Action::AccentHuePicker => {
-                const X: i32 = 92;
-                const W: i32 = 300;
-                hue = ((x - X) as f32 / (W - 1) as f32).clamp(0.0, 1.0) * 360.0;
-            }
             _ => return false,
         }
         self.accent = hsv_to_rgb(hue, saturation, value);
@@ -558,7 +550,7 @@ impl Backend {
         };
         if let Err(error) = preferences::write_preferences_with_language_turbo_and_audio(
             &path,
-            self.dark,
+            true,
             1.0,
             self.accent,
             options,
@@ -618,7 +610,7 @@ impl Backend {
                 );
                 self.typing = Typing::Hex;
             }
-            Action::AccentSvPicker | Action::AccentHuePicker => {}
+            Action::AccentSvPicker => {}
             Action::AdjustAccentComponent(component, delta) => {
                 self.adjust_accent_component(component, delta);
             }
@@ -762,11 +754,6 @@ impl Backend {
             }
             Action::Accent(i) => {
                 self.accent = ACCENTS[i];
-                self.save();
-            }
-            Action::Dark(dark) => {
-                // La luminosité est indépendante de la disposition choisie.
-                self.dark = dark;
                 self.save();
             }
             Action::TurboSet(tenths) => {
