@@ -43,8 +43,24 @@ pub fn dialogs(c: &mut Canvas, app: &Backend, t: Theme) {
         );
     } else if let (true, Some(game)) = (app.editing, app.current()) {
         open(c);
-        c.text(470, 324, l(app, "Modifier le jeu", "Edit game"), 22.0, Bold, m.fg, 660);
-        c.text(470, 366, l(app, "Nom affiché", "Display name"), 14.0, Medium, m.dim, 300);
+        c.text(
+            470,
+            324,
+            l(app, "Modifier le jeu", "Edit game"),
+            22.0,
+            Bold,
+            m.fg,
+            660,
+        );
+        c.text(
+            470,
+            366,
+            l(app, "Nom affiché", "Display name"),
+            14.0,
+            Medium,
+            m.dim,
+            300,
+        );
         c.bx(470, 378, 440, 44, 10, m.inner);
         c.text(486, 407, &format!("{}|", app.edit), 17.0, Medium, m.fg, 410);
         button(
@@ -55,7 +71,15 @@ pub fn dialogs(c: &mut Canvas, app: &Backend, t: Theme) {
             false,
             app.has_custom_name(&game.path).then_some(Action::ResetName),
         );
-        c.text(470, 462, l(app, "Jaquette", "Cover"), 14.0, Medium, m.dim, 300);
+        c.text(
+            470,
+            462,
+            l(app, "Jaquette", "Cover"),
+            14.0,
+            Medium,
+            m.dim,
+            300,
+        );
         c.cover(
             (470, 474, 112, 72),
             app.covers.get(&game.path).map(|p| p.as_path()),
