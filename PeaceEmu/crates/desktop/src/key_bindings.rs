@@ -465,28 +465,11 @@ impl KeyBindings {
         [4, 5, 9, 8, 0, 1, 2, 3].map(|index| windows_virtual_key(self.keys[index]))
     }
 
+    #[cfg(test)]
     pub(crate) fn control(&self, key: Key) -> Option<InputControl> {
         self.keys
             .iter()
             .position(|candidate| *candidate == key)
-            .map(|index| match index {
-                0 => InputControl::Up,
-                1 => InputControl::Down,
-                2 => InputControl::Left,
-                3 => InputControl::Right,
-                4 => InputControl::Action1,
-                5 => InputControl::Action2,
-                6 => InputControl::Action3,
-                7 => InputControl::Action4,
-                8 => InputControl::Start,
-                _ => InputControl::Select,
-            })
-    }
-
-    pub(crate) fn control_for_virtual_key(&self, virtual_key: i32) -> Option<InputControl> {
-        self.keys
-            .iter()
-            .position(|key| windows_virtual_key(*key) == virtual_key)
             .map(|index| match index {
                 0 => InputControl::Up,
                 1 => InputControl::Down,

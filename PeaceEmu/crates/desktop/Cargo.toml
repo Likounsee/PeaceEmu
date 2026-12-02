@@ -12,7 +12,7 @@ repository = "https://github.com/Likounsee/PeaceEmu"
 # GhostEngine frontend from prototype to the actual desktop application.
 [[bin]]
 name = "peaceemu"
-path = "../../../prototypes/ghostengine-ui/src/main.rs"
+path = "src/main.rs"
 
 [[example]]
 name = "ghostengine_host_probe"
@@ -28,7 +28,7 @@ windows-app-identity = { version = "0.1.0", path = "../windows-app-identity" }
 [dependencies]
 host-app = { version = "0.1.0", path = "../app" }
 emulation-core = { version = "0.1.0", path = "../core" }
-ghostengine = { version = "0.1.0", path = "../../../prototypes/ghostengine-ui/vendor/ghostengine", default-features = false, features = ["native-window", "simd", "parallel-rendering", "image-decoding", "gpu-wgpu"] }
+ghostengine = { version = "0.1.0", path = "../../vendor/GhostEngine", default-features = false, features = ["native-window", "simd", "parallel-rendering", "image-decoding", "gpu-wgpu"] }
 image = { version = "=0.24.9", default-features = false, features = ["png", "jpeg", "webp"] }
 rfd = "=0.14.1"
 serde = { version = "=1.0.228", features = ["derive"] }

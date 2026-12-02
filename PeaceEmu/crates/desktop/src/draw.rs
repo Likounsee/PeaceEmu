@@ -65,11 +65,11 @@ impl Canvas {
         Ok(Self {
             fb: Framebuffer::new(W, H, Color::BLACK)?,
             fonts: [
-                FontFace::from_bytes(include_bytes!("../assets/Inter-Regular.otf"))?,
-                FontFace::from_bytes(include_bytes!("../assets/Inter-Medium.otf"))?,
-                FontFace::from_bytes(include_bytes!("../assets/Inter-Bold.otf"))?,
+                FontFace::from_bytes(include_bytes!("../assets/fonts/Inter-Regular.otf"))?,
+                FontFace::from_bytes(include_bytes!("../assets/fonts/Inter-Medium.otf"))?,
+                FontFace::from_bytes(include_bytes!("../assets/fonts/Inter-Bold.otf"))?,
             ],
-            bird: decode_texture(include_bytes!("../assets/bird.png"))
+            bird: decode_texture(include_bytes!("../assets/branding/bird.png"))
                 .map_err(|e| format!("logo : {e}"))?,
             hits: vec![],
             covers: HashMap::new(),

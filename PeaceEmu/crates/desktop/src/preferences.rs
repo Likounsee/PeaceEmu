@@ -14,6 +14,8 @@ const MAX_PREFERENCES_BYTES: usize = 4 * 1024 * 1024;
 #[derive(Debug)]
 pub(crate) struct SavedPreferences {
     pub(crate) dark_mode: bool,
+    /// Conservé pour la compatibilité du fichier de configuration.
+    #[allow(dead_code)]
     pub(crate) ui_scale: f32,
     pub(crate) accent_rgb: [u8; 3],
     pub(crate) paths: Vec<PathBuf>,
