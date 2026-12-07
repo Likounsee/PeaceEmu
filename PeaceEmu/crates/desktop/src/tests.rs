@@ -1,3 +1,12 @@
+#[test]
+fn gba_bios_is_required_only_for_gba_cartridges() {
+    assert!(crate::backend::requires_gba_bios("gba"));
+    assert!(crate::backend::requires_gba_bios("AGB"));
+    assert!(!crate::backend::requires_gba_bios("gb"));
+    assert!(!crate::backend::requires_gba_bios("GBC"));
+    assert!(!crate::backend::requires_gba_bios("nes"));
+}
+
 use crate::backend::{Action, Backend, Page};
 use crate::draw::Canvas;
 use crate::{key_bindings::Key, pages, preferences};
