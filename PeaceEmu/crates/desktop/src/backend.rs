@@ -3,8 +3,8 @@
 use crate::consoles;
 use crate::key_bindings::{Key, KeyBindings};
 use crate::{
-    game_covers, game_names, gba_bios, gba_module_manager as gba, nes_module_manager as nes, preferences,
-    validation_history,
+    game_covers, game_names, gba_bios, gba_module_manager as gba, nes_module_manager as nes,
+    preferences, validation_history,
 };
 use emulation_core::host_runtime::{HostRuntime, HostRuntimeConfig};
 use emulation_core::module_management::ModuleId;
@@ -1000,29 +1000,47 @@ impl Backend {
 
     fn import_gba_bios(&mut self) {
         let Some(config) = self.config.clone().filter(|_| self.can_save) else {
-            self.say("Configuration indisponible : impossible d'enregistrer le BIOS.", "Configuration unavailable: cannot store the BIOS.");
+            self.say(
+                "Configuration indisponible : impossible d'enregistrer le BIOS.",
+                "Configuration unavailable: cannot store the BIOS.",
+            );
             return;
         };
         let Some(source) = rfd::FileDialog::new()
-            .set_title(if self.english() { "Import Game Boy Advance BIOS" } else { "Importer le BIOS Game Boy Advance" })
+            .set_title(if self.english() {
+                "Import Game Boy Advance BIOS"
+            } else {
+                "Importer le BIOS Game Boy Advance"
+            })
             .add_filter("GBA BIOS (16 KiB)", &["bin", "gba", "rom"])
             .add_filter(
-                if self.english() { "All files" } else { "Tous les fichiers" },
+                if self.english() {
+                    "All files"
+                } else {
+                    "Tous les fichiers"
+                },
                 &["*"],
             )
             .pick_file()
-        else { return; };
+        else {
+            return;
+        };
         match gba_bios::import(&source, &config) {
             Ok(path) => {
                 self.gba_bios = Some(path);
-                self.say("BIOS GBA importé et enregistré localement.", "GBA BIOS imported and stored locally.");
+                self.say(
+                    "BIOS GBA importé et enregistré localement.",
+                    "GBA BIOS imported and stored locally.",
+                );
             }
             Err(error) => self.message = error,
         }
     }
 
     fn remove_gba_bios(&mut self) {
-        let Some(config) = self.config.clone() else { return; };
+        let Some(config) = self.config.clone() else {
+            return;
+        };
         match gba_bios::remove(&config) {
             Ok(()) => {
                 self.gba_bios = None;
@@ -1107,7 +1125,9 @@ impl Backend {
         command.arg(&path).arg("--keys").arg(codes);
         if module_id == Some("gba") && requires_gba_bios(extension) {
             let Some(bios) = self.gba_bios.as_ref().filter(|bios| {
-                std::fs::metadata(bios).is_ok_and(|metadata| metadata.is_file() && metadata.len() == gba_bios::BIOS_SIZE)
+                std::fs::metadata(bios).is_ok_and(|metadata| {
+                    metadata.is_file() && metadata.len() == gba_bios::BIOS_SIZE
+                })
             }) else {
                 self.page = Page::Systems;
                 self.message = "Importe un BIOS GBA valide pour lancer les jeux GBA (.gba/.agb). Les jeux GB/GBC n'en ont pas besoin.".into();
