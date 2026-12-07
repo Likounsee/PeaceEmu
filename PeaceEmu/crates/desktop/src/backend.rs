@@ -145,7 +145,7 @@ enum Progress {
     Done(Result<String, String>),
 }
 
-fn requires_gba_bios(extension: &str) -> bool {
+pub(crate) fn requires_gba_bios(extension: &str) -> bool {
     extension.eq_ignore_ascii_case("gba") || extension.eq_ignore_ascii_case("agb")
 }
 
