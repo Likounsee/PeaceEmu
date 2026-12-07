@@ -27,7 +27,7 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
         );
     }
 
-    c.bx(x, y + 150, w, 540, 18, t.card);
+    c.bx(x, y + 150, w, 570, 18, t.card);
     if app.brand != 0 {
         c.text(
             x + 28,
@@ -68,6 +68,8 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
             available: nes_available,
             install_action: Action::Install,
             uninstall_action: Action::Uninstall,
+            bios_supported: false,
+            bios_path: None,
         },
     );
     module_card(
@@ -85,11 +87,13 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
             available: gba_available,
             install_action: Action::InstallGba,
             uninstall_action: Action::UninstallGba,
+            bios_supported: true,
+            bios_path: app.gba_bios.as_deref(),
         },
     );
 
     if let Some((percent, stage, detail)) = &app.progress {
-        let progress_y = y + 360;
+        let progress_y = y + 410;
         c.bx(x + 20, progress_y, w - 40, 150, 16, t.inner);
         c.text(
             x + 44,
@@ -139,7 +143,7 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
     } else {
         c.text(
             x + 28,
-            y + 365,
+            y + 405,
             l(
                 app,
                 "Les modules sont installés séparément. Les ROM, sauvegardes et réglages restent gérés par PeaceEmu.",
@@ -164,6 +168,8 @@ struct ModuleCard<'a> {
     available: bool,
     install_action: Action,
     uninstall_action: Action,
+    bios_supported: bool,
+    bios_path: Option<&'a std::path::Path>,
 }
 
 fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
@@ -178,8 +184,10 @@ fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
         available,
         install_action,
         uninstall_action,
+        bios_supported,
+        bios_path,
     } = card;
-    c.bx(x, y, width, 176, 14, t.inner);
+    c.bx(x, y, width, 220, 14, t.inner);
     c.bx(x + 16, y + 18, 54, 54, 12, t.card);
     c.text(x + 27, y + 52, "NI", 17.0, Bold, t.fg, 40);
     c.text(x + 84, y + 32, title, 18.0, Bold, t.fg, width - 330);
@@ -230,19 +238,47 @@ fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
             idle.then_some(uninstall_action),
         );
     }
-    c.text(
-        x + 20,
-        y + 142,
-        l(
-            app,
-            "Lancement depuis la Bibliothèque",
-            "Launch from the Library",
-        ),
-        12.0,
-        Regular,
-        t.dim,
-        width - 40,
-    );
+    if bios_supported {
+        let bios_label = if bios_path.is_some() {
+            l(app, "Remplacer le BIOS", "Replace BIOS")
+        } else {
+            l(app, "Importer le BIOS", "Import BIOS")
+        };
+        button(
+            c,
+            t,
+            (action_x, y + 128, 194),
+            bios_label,
+            bios_path.is_some(),
+            idle.then_some(Action::ImportGbaBios),
+        );
+        let status = if let Some(path) = bios_path {
+            format!("{} · {}", l(app, "BIOS configuré", "BIOS configured"), path.file_name().unwrap_or_default().to_string_lossy())
+        } else {
+            l(app, "BIOS requis pour lancer les jeux GBA", "BIOS required to launch GBA games").to_owned()
+        };
+        c.text(x + 20, y + 190, &status, 12.0, Regular, t.dim, width - 40);
+        if bios_path.is_some() {
+            button(
+                c,
+                t,
+                (x + 20, y + 128, 150),
+                l(app, "Retirer le BIOS", "Remove BIOS"),
+                false,
+                idle.then_some(Action::RemoveGbaBios),
+            );
+        }
+    } else {
+        c.text(
+            x + 20,
+            y + 190,
+            l(app, "Lancement depuis la Bibliothèque", "Launch from the Library"),
+            12.0,
+            Regular,
+            t.dim,
+            width - 40,
+        );
+    }
 }
 
 pub(crate) fn stage_label<'a>(app: &Backend, stage: &str) -> &'a str {
