@@ -625,7 +625,7 @@ impl Backend {
             Action::Brand(brand) => self.brand = brand,
             Action::DismissWarning => self.import_warning = None,
             Action::CancelUninstall => self.confirm_uninstall = false,
-            Action::CancelCapture => {}
+            Action::CancelCapture => self.capture = None
             Action::HexAccent => {
                 self.edit = format!(
                     "#{:02X}{:02X}{:02X}",
