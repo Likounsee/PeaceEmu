@@ -3,7 +3,7 @@
 use crate::consoles;
 use crate::key_bindings::{Key, KeyBindings};
 use crate::{
-    game_covers, game_names, gba_module_manager as gba, nes_module_manager as nes, preferences,
+    game_covers, game_names, gba_bios, gba_module_manager as gba, nes_module_manager as nes, preferences,
     validation_history,
 };
 use emulation_core::host_runtime::{HostRuntime, HostRuntimeConfig};
@@ -66,6 +66,8 @@ pub enum Action {
     Uninstall,
     InstallGba,
     UninstallGba,
+    ImportGbaBios,
+    RemoveGbaBios,
     ControlProfile(usize),
     CancelUninstall,
     Brand(usize),
@@ -163,6 +165,8 @@ pub struct Backend {
     job: Option<Job>,
     pub installed: Option<PathBuf>,
     pub installed_gba: Option<PathBuf>,
+    /// BIOS fourni par le joueur, copié dans le dossier de données local.
+    pub gba_bios: Option<PathBuf>,
     pub page: Page,
     pub tab: usize,
     pub filter: usize,
@@ -258,7 +262,7 @@ impl Backend {
             keys_gba: KeyBindings::load_isolated(config.as_deref(), "gba"),
             controls_profile: 0,
             can_save: config.is_some(),
-            config,
+            config: config.clone(),
             missing: vec![],
             games: vec![],
             consoles: vec!["Toutes".to_owned()],
@@ -266,6 +270,7 @@ impl Backend {
             job: None,
             installed: nes::installed_executable_path(),
             installed_gba: gba::installed_executable_path(),
+            gba_bios: gba_bios::configured_path(config.as_deref()),
             page: Page::Home,
             tab: 0,
             filter: 0,
@@ -774,6 +779,8 @@ impl Backend {
             Action::Uninstall => self.uninstall(),
             Action::InstallGba => self.install_gba(),
             Action::UninstallGba => self.uninstall_gba(),
+            Action::ImportGbaBios => self.import_gba_bios(),
+            Action::RemoveGbaBios => self.remove_gba_bios(),
             Action::ControlProfile(profile) => {
                 self.controls_profile = profile.min(1);
                 self.capture = None;
@@ -987,6 +994,40 @@ impl Backend {
         }
     }
 
+    fn import_gba_bios(&mut self) {
+        let Some(config) = self.config.clone().filter(|_| self.can_save) else {
+            self.say("Configuration indisponible : impossible d'enregistrer le BIOS.", "Configuration unavailable: cannot store the BIOS.");
+            return;
+        };
+        let Some(source) = rfd::FileDialog::new()
+            .set_title(if self.english() { "Import Game Boy Advance BIOS" } else { "Importer le BIOS Game Boy Advance" })
+            .add_filter("GBA BIOS (16 KiB)", &["bin", "gba", "rom"])
+            .add_filter(
+                if self.english() { "All files" } else { "Tous les fichiers" },
+                &["*"],
+            )
+            .pick_file()
+        else { return; };
+        match gba_bios::import(&source, &config) {
+            Ok(path) => {
+                self.gba_bios = Some(path);
+                self.say("BIOS GBA importé et enregistré localement.", "GBA BIOS imported and stored locally.");
+            }
+            Err(error) => self.message = error,
+        }
+    }
+
+    fn remove_gba_bios(&mut self) {
+        let Some(config) = self.config.clone() else { return; };
+        match gba_bios::remove(&config) {
+            Ok(()) => {
+                self.gba_bios = None;
+                self.say("BIOS GBA retiré. Le module demandera un nouvel import avant le lancement.", "GBA BIOS removed. The module will require a new import before launch.");
+            }
+            Err(error) => self.message = error,
+        }
+    }
+
     fn choose_cover(&mut self) {
         let (Some(config), Some(game)) = (self.config.clone(), self.selected.clone()) else {
             return;
@@ -1052,6 +1093,16 @@ impl Backend {
         };
         let mut command = Command::new(executable);
         command.arg(&path).arg("--keys").arg(codes);
+        if module_id == Some("gba") {
+            let Some(bios) = self.gba_bios.as_ref().filter(|bios| {
+                std::fs::metadata(bios).is_ok_and(|metadata| metadata.is_file() && metadata.len() == gba_bios::BIOS_SIZE)
+            }) else {
+                self.page = Page::Systems;
+                self.message = "Importe un BIOS GBA valide depuis la page Systèmes avant de lancer ce jeu.".into();
+                return;
+            };
+            command.arg("--bios").arg(bios);
+        }
         if let Ok(host) = std::env::current_exe() {
             command.arg("--host-executable").arg(host);
         }
