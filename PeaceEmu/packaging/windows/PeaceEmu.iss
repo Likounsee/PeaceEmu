@@ -76,6 +76,45 @@ begin
         mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
 
+procedure DeleteTemporaryBiosFiles(BiosDir: String);
+var
+  FindRec: TFindRec;
+begin
+  { Remove only temporary files created by the BIOS import routine. }
+  if DirExists(BiosDir) and FindFirst(BiosDir + '\bios.tmp-*', FindRec) then
+  begin
+    try
+      repeat
+        if (FindRec.Name <> '.') and (FindRec.Name <> '..') then
+          DeleteFile(BiosDir + '\' + FindRec.Name);
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
+procedure DeleteImportedBios(RootDir: String);
+var
+  FirmwareDir, GbaDir: String;
+begin
+  { The BIOS was explicitly imported by the user and copied into this
+    app-owned location. Remove that copy on uninstall, regardless of the
+    optional preference/log/cache cleanup choice. Never delete ROMs, saves,
+    or firmware belonging to other systems. }
+  FirmwareDir := RootDir + '\firmware';
+  GbaDir := FirmwareDir + '\gba';
+
+  if DirExists(GbaDir) then
+  begin
+    DeleteFile(GbaDir + '\bios.bin');
+    DeleteTemporaryBiosFiles(GbaDir);
+    { Remove only empty directories; leave any unrelated user files intact. }
+    RemoveDir(GbaDir);
+    RemoveDir(FirmwareDir);
+  end;
+end;
+
 procedure DeleteTemporaryPreferenceFiles(RoamingDir: String);
 var
   FindRec: TFindRec;
@@ -99,23 +138,31 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   RoamingDir, LocalDir: String;
 begin
-  if (CurUninstallStep = usPostUninstall) and RemoveUserSettings then
+  if CurUninstallStep = usPostUninstall then
   begin
     RoamingDir := ExpandConstant('{userappdata}\PeaceEmu');
     LocalDir := ExpandConstant('{localappdata}\PeaceEmu');
 
-    { Delete only the known preferences file and known log/cache folders.
-      Never recursively remove the user's entire application-data directory. }
-    DeleteFile(RoamingDir + '\desktop.conf');
-    DeleteFile(RoamingDir + '\desktop.conf.bak');
-    DeleteTemporaryPreferenceFiles(RoamingDir);
-    { The app falls back to LocalAppData if AppData is unavailable. }
-    DeleteFile(LocalDir + '\desktop.conf');
-    DeleteFile(LocalDir + '\desktop.conf.bak');
-    DeleteTemporaryPreferenceFiles(LocalDir);
-    DelTree(RoamingDir + '\logs', True, True, True);
-    DelTree(RoamingDir + '\cache', True, True, True);
-    DelTree(LocalDir + '\logs', True, True, True);
-    DelTree(LocalDir + '\cache', True, True, True);
+    { Always remove the imported GBA BIOS copy. This is separate from the
+      optional cleanup of preferences, logs and cache below. }
+    DeleteImportedBios(RoamingDir);
+    DeleteImportedBios(LocalDir);
+
+    if RemoveUserSettings then
+    begin
+      { Delete only the known preferences file and known log/cache folders.
+        Never recursively remove the user's entire application-data directory. }
+      DeleteFile(RoamingDir + '\desktop.conf');
+      DeleteFile(RoamingDir + '\desktop.conf.bak');
+      DeleteTemporaryPreferenceFiles(RoamingDir);
+      { The app falls back to LocalAppData if AppData is unavailable. }
+      DeleteFile(LocalDir + '\desktop.conf');
+      DeleteFile(LocalDir + '\desktop.conf.bak');
+      DeleteTemporaryPreferenceFiles(LocalDir);
+      DelTree(RoamingDir + '\logs', True, True, True);
+      DelTree(RoamingDir + '\cache', True, True, True);
+      DelTree(LocalDir + '\logs', True, True, True);
+      DelTree(LocalDir + '\cache', True, True, True);
+    end;
   end;
 end;
