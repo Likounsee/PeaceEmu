@@ -13,6 +13,8 @@ const MAX_PREFERENCES_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Debug)]
 pub(crate) struct SavedPreferences {
+    /// Legacy persisted setting retained for backward compatibility.
+    #[allow(dead_code)]
     pub(crate) dark_mode: bool,
     /// Conservé pour la compatibilité du fichier de configuration.
     #[allow(dead_code)]
