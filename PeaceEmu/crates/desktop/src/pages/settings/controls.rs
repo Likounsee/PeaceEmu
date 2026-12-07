@@ -38,6 +38,12 @@ pub(crate) fn controller(c: &mut Canvas, app: &Backend, t: Theme, x: i32, y: i32
         );
         c.hit(bx, by, w, h, Action::Capture(action));
     };
+    if app.controls_profile == 1 {
+        key(c, 6, x + 24, y + 8, 92, 30, 8, 0x42454d);
+        key(c, 7, x + 464, y + 8, 92, 30, 8, 0x42454d);
+        c.text(x + 62, y + 30, "L", 12.0, Bold, rgb(0xffffff), 24);
+        c.text(x + 502, y + 30, "R", 12.0, Bold, rgb(0xffffff), 24);
+    }
     key(c, 0, x + 98, y + 66, 52, 48, 6, 0x42454d);
     key(c, 1, x + 98, y + 162, 52, 48, 6, 0x42454d);
     key(c, 2, x + 44, y + 114, 54, 48, 6, 0x42454d);
