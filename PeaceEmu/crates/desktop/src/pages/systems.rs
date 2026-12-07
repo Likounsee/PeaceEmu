@@ -253,7 +253,11 @@ fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
             idle.then_some(Action::ImportGbaBios),
         );
         let status = if let Some(path) = bios_path {
-            format!("{} · {}", l(app, "BIOS configuré", "BIOS configured"), path.file_name().unwrap_or_default().to_string_lossy())
+            format!(
+                "{} · {}",
+                l(app, "BIOS configuré", "BIOS configured"),
+                path.file_name().unwrap_or_default().to_string_lossy()
+            )
         } else {
             l(
                 app,
@@ -277,7 +281,11 @@ fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
         c.text(
             x + 20,
             y + 190,
-            l(app, "Lancement depuis la Bibliothèque", "Launch from the Library"),
+            l(
+                app,
+                "Lancement depuis la Bibliothèque",
+                "Launch from the Library",
+            ),
             12.0,
             Regular,
             t.dim,
