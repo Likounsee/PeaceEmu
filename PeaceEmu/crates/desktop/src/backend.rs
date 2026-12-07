@@ -1152,6 +1152,56 @@ impl Backend {
         self.message = "Installation du module NES…".into();
     }
 
+    fn install_gba(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        let (sender, receiver) = mpsc::channel();
+        std::thread::spawn(move || {
+            let progress = sender.clone();
+            let result = gba::install_latest(move |p| {
+                let _ = progress.send(Progress::Step(p.percent, p.stage, p.detail));
+            });
+            let result = result.and_then(|path| {
+                let version = path
+                    .parent()
+                    .and_then(|parent| parent.file_name())
+                    .and_then(|name| name.to_str())
+                    .and_then(|name| name.strip_prefix("gba-module-"));
+                record_module("gba", version)?;
+                Ok("Module Game Boy Advance installé.".to_owned())
+            });
+            let _ = sender.send(Progress::Done(result));
+        });
+        self.job = Some(Job::Install(receiver));
+        self.progress = Some((0, "prepare", String::new()));
+        self.message = "Installation du module Game Boy Advance…".into();
+    }
+
+    fn uninstall_gba(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        if self.sessions.iter().any(|session| session.running) {
+            self.message = "Ferme les jeux avant de désinstaller le module.".into();
+            return;
+        }
+        if !self.confirm_uninstall {
+            self.confirm_uninstall = true;
+            return;
+        }
+        self.confirm_uninstall = false;
+        let (sender, receiver) = mpsc::channel();
+        std::thread::spawn(move || {
+            let result = gba::uninstall_all().and_then(|_| {
+                record_module("gba", None)?;
+                Ok("Module Game Boy Advance désinstallé.".to_owned())
+            });
+            let _ = sender.send(Progress::Done(result));
+        });
+        self.job = Some(Job::Uninstall(receiver));
+    }
+
     fn uninstall(&mut self) {
         if self.job.is_some() {
             return;
