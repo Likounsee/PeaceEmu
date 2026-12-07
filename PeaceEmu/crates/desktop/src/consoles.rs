@@ -32,8 +32,8 @@ pub const CONSOLES: &[ConsoleInfo] = &[
     },
     ConsoleInfo {
         name: "Game Boy Advance",
-        extensions: &["gba"],
-        module_id: None,
+        extensions: &["gba", "agb"],
+        module_id: Some("gba"),
     },
 ];
 
