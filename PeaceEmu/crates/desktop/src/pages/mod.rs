@@ -7,7 +7,7 @@
 #![allow(unused_imports)]
 
 use crate::backend::{
-    Action, Backend, LibraryRow, Page, Typing, ACCENTS, LIBRARY_COLUMNS, NES_ACTIONS,
+    Action, Backend, LibraryRow, Page, Typing, ACCENTS, LIBRARY_COLUMNS, NES_ACTIONS, GBA_ACTIONS,
 };
 use crate::draw::{rgb, rgba, Canvas, Weight, H, W};
 use ghostengine::Color;
