@@ -32,7 +32,11 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
         c.text(
             x + 28,
             y + 220,
-            l(app, "Aucune console disponible pour le moment.", "No console available yet."),
+            l(
+                app,
+                "Aucune console disponible pour le moment.",
+                "No console available yet.",
+            ),
             17.0,
             Medium,
             t.dim,
@@ -119,7 +123,15 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
             t.fg,
             w - 90,
         );
-        c.text(x + 44, progress_y + 112, detail, 12.0, Regular, t.dim, w - 90);
+        c.text(
+            x + 44,
+            progress_y + 112,
+            detail,
+            12.0,
+            Regular,
+            t.dim,
+            w - 90,
+        );
     } else {
         c.text(
             x + 28,
@@ -206,7 +218,11 @@ fn module_card(
     c.text(
         x + 20,
         y + 142,
-        l(app, "Lancement depuis la Bibliothèque", "Launch from the Library"),
+        l(
+            app,
+            "Lancement depuis la Bibliothèque",
+            "Launch from the Library",
+        ),
         12.0,
         Regular,
         t.dim,
@@ -217,9 +233,15 @@ fn module_card(
 pub(crate) fn stage_label<'a>(app: &Backend, stage: &str) -> &'a str {
     let (fr, en) = match stage {
         "prepare" => ("Préparation", "Preparing"),
-        "catalogue" => ("Récupération des informations", "Fetching release information"),
+        "catalogue" => (
+            "Récupération des informations",
+            "Fetching release information",
+        ),
         "download" => ("Téléchargement du module", "Downloading module"),
-        "download_checksum" => ("Téléchargement du fichier de contrôle", "Downloading checksum"),
+        "download_checksum" => (
+            "Téléchargement du fichier de contrôle",
+            "Downloading checksum",
+        ),
         "verify" => ("Vérification de l’intégrité", "Integrity verification"),
         "extract_skipped" => ("Décompression : non nécessaire", "Extraction: not required"),
         "install" => ("Installation des fichiers", "Installing files"),
