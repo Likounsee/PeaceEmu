@@ -32,7 +32,7 @@ ghostengine = { version = "0.1.0", path = "../../vendor/GhostEngine/ghostengine/
 image = { version = "=0.24.9", default-features = false, features = ["png", "jpeg", "webp"] }
 rfd = "=0.14.1"
 serde = { version = "=1.0.228", features = ["derive"] }
-serde_json = "=1.0.145"
+serde_json = "=1.0.157"
 sha2 = "=0.10.9"
 sys-locale = "=0.3.2"
 ureq = "=3.1.4"
