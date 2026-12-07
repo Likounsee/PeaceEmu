@@ -252,7 +252,7 @@ impl Backend {
             names: config.as_deref().map(game_names::load).unwrap_or_default(),
             covers: config.as_deref().map(game_covers::load).unwrap_or_default(),
             keys: KeyBindings::load(config.as_deref(), "nes"),
-            keys_gba: KeyBindings::load(config.as_deref(), "gba"),
+            keys_gba: KeyBindings::load_isolated(config.as_deref(), "gba"),
             controls_profile: 0,
             can_save: config.is_some(),
             config,
