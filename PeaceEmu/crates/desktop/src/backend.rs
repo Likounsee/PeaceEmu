@@ -1002,6 +1002,7 @@ impl Backend {
         let Some(source) = rfd::FileDialog::new()
             .set_title(if self.english() { "Import Game Boy Advance BIOS" } else { "Importer le BIOS Game Boy Advance" })
             .add_filter("GBA BIOS (16 KiB)", &["bin", "gba", "rom"])
+            .add_filter(if self.english() { "All files" } else { "Tous les fichiers" }, &["*"])
             .pick_file()
         else { return; };
         match gba_bios::import(&source, &config) {
