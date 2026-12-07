@@ -1696,13 +1696,13 @@ fn validate_import_file(path: &Path, english: bool) -> Result<(), String> {
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or_default();
-    if !["gb", "gbc", "gba", "nes"]
+    if !["gb", "gbc", "gba", "agb", "nes"]
         .iter()
         .any(|s| extension.eq_ignore_ascii_case(s))
     {
         return Err(pick(
-            "format non pris en charge : choisis une ROM .gb, .gbc, .gba ou .nes",
-            "unsupported file type: choose a .gb, .gbc, .gba or .nes ROM",
+            "format non pris en charge : choisis une ROM .gb, .gbc, .gba, .agb ou .nes",
+            "unsupported file type: choose a .gb, .gbc, .gba, .agb or .nes ROM",
         ));
     }
     let metadata = std::fs::metadata(path).map_err(|e| e.to_string())?;
