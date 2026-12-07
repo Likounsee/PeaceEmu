@@ -27,8 +27,8 @@ If no stable release is listed, there is currently no official stable build avai
 ## What PeaceEmu provides
 
 - A native desktop interface built with Rust, eframe and egui.
-- A local game library with content import and format validation.
-- Module discovery, installation and management.
+- A local game library with content import and format validation for NES, Game Boy (.gb), Game Boy Color (.gbc) and Game Boy Advance (.gba/.agb) ROMs.
+- Module discovery, installation and management. The combined Game Boy family module handles GB, GBC and GBA cartridges through one installation.
 - Emulation session controls, including pause, resume, reset and stop.
 - Input, video and audio interfaces shared between the host and emulation cores.
 - Save-state and persistent-save contracts where the active core supports them.
