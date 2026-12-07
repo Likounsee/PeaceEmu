@@ -5,9 +5,9 @@
 // Modules desktop conservés et partagés avec le frontend GhostEngine.
 mod game_covers;
 mod game_names;
+mod gba_module_manager;
 mod key_bindings;
 mod nes_module_manager;
-mod gba_module_manager;
 mod preferences;
 mod validation_history;
 
