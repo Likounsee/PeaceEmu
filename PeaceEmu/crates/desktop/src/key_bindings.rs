@@ -748,7 +748,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("peaceemu-isolated-bindings-{}", std::process::id()));
         let config = root.join("preferences.json");
         std::fs::create_dir_all(&root).unwrap();
-        std::fs::write(root.join("keybindings.conf"), "4=Q\\n").unwrap();
+        std::fs::write(root.join("keybindings.conf"), "4=Q\n").unwrap();
 
         let inherited = KeyBindings::load(Some(&config), "nes");
         let isolated = KeyBindings::load_isolated(Some(&config), "gba");
