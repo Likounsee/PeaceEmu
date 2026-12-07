@@ -35,8 +35,9 @@ pub(crate) fn import(source: &Path, config: &Path) -> Result<PathBuf, String> {
         Ok(meta) if !meta.file_type().is_file() => {
             return Err("Le chemin du BIOS existant n'est pas un fichier régulier.".into());
         }
-        Ok(_) | Err(ref e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(format!("Impossible d'inspecter le BIOS existant : {e}")),
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(format!("Impossible d'inspecter le BIOS existant : {error}")),
     }
 
     let nonce = std::time::SystemTime::now()
