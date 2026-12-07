@@ -178,13 +178,18 @@ fn real_preferences_are_read_updated_and_never_lose_paths() {
 
     // import : mêmes règles que l'application actuelle
     let gba = root.join("Nouveau.gba");
+    let agb = root.join("Ancien.agb");
+    let gbc = root.join("Couleur.gbc");
     std::fs::write(&gba, b"data").unwrap();
+    std::fs::write(&agb, b"data").unwrap();
+    std::fs::write(&gbc, b"data").unwrap();
     let empty = root.join("vide.nes");
     std::fs::write(&empty, b"").unwrap();
     let text = root.join("note.txt");
     std::fs::write(&text, b"x").unwrap();
-    app.import_files(vec![gba, empty, text]);
-    assert_eq!(app.games.len(), 11);
+    app.import_files(vec![gba, agb, gbc, empty, text]);
+    assert_eq!(app.games.len(), 13);
+    assert!(app.consoles().iter().any(|c| c == "Game Boy Color"));
     assert!(app.consoles().iter().any(|c| c == "Game Boy Advance"));
     assert!(app.import_warning.is_some());
     pages::render(&mut canvas, &mut app);
