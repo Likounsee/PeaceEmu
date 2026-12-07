@@ -20,8 +20,8 @@
     },
     {
       "id": "gba",
-      "name": "PeaceEmu Game Boy Advance",
-      "description": "Game Boy Advance emulation module",
+      "name": "PeaceEmu Game Boy Family",
+      "description": "Game Boy, Game Boy Color and Game Boy Advance emulation module",
       "repository": "Likounsee/PeaceEmu-GB",
       "release_api": "https://api.github.com/repos/Likounsee/PeaceEmu-GB/releases?per_page=20",
       "tag_prefix": "gba-module-",
