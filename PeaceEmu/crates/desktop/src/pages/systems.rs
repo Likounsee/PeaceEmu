@@ -57,31 +57,35 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
         c,
         app,
         t,
-        x + 20,
-        y + 168,
-        card_width,
-        "Nintendo Entertainment System",
-        "Module NES",
-        app.installed.as_ref(),
-        "nes-module-",
-        nes_available,
-        Action::Install,
-        Action::Uninstall,
+        ModuleCard {
+            x: x + 20,
+            y: y + 168,
+            width: card_width,
+            title: "Nintendo Entertainment System",
+            subtitle: "Module NES",
+            installed: app.installed.as_ref(),
+            version_prefix: "nes-module-",
+            available: nes_available,
+            install_action: Action::Install,
+            uninstall_action: Action::Uninstall,
+        },
     );
     module_card(
         c,
         app,
         t,
-        x + 40 + card_width as i32,
-        y + 168,
-        card_width,
-        "Game Boy Advance",
-        "Module GBA",
-        app.installed_gba.as_ref(),
-        "gba-module-",
-        gba_available,
-        Action::InstallGba,
-        Action::UninstallGba,
+        ModuleCard {
+            x: x + 40 + card_width as i32,
+            y: y + 168,
+            width: card_width,
+            title: "Game Boy Advance",
+            subtitle: "Module GBA",
+            installed: app.installed_gba.as_ref(),
+            version_prefix: "gba-module-",
+            available: gba_available,
+            install_action: Action::InstallGba,
+            uninstall_action: Action::UninstallGba,
+        },
     );
 
     if let Some((percent, stage, detail)) = &app.progress {
@@ -149,21 +153,32 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
     }
 }
 
-fn module_card(
-    c: &mut Canvas,
-    app: &Backend,
-    t: Theme,
+struct ModuleCard<'a> {
     x: i32,
     y: i32,
     width: u32,
-    title: &str,
-    subtitle: &str,
-    installed: Option<&std::path::PathBuf>,
-    version_prefix: &str,
+    title: &'a str,
+    subtitle: &'a str,
+    installed: Option<&'a std::path::PathBuf>,
+    version_prefix: &'a str,
     available: bool,
     install_action: Action,
     uninstall_action: Action,
-) {
+}
+
+fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
+    let ModuleCard {
+        x,
+        y,
+        width,
+        title,
+        subtitle,
+        installed,
+        version_prefix,
+        available,
+        install_action,
+        uninstall_action,
+    } = card;
     c.bx(x, y, width, 176, 14, t.inner);
     c.bx(x + 16, y + 18, 54, 54, 12, t.card);
     c.text(x + 27, y + 52, "NI", 17.0, Bold, t.fg, 40);
