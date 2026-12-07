@@ -7,6 +7,7 @@ mod game_covers;
 mod game_names;
 mod key_bindings;
 mod nes_module_manager;
+mod gba_module_manager;
 mod preferences;
 mod validation_history;
 
