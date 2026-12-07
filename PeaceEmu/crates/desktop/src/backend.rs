@@ -2,7 +2,10 @@
 
 use crate::consoles;
 use crate::key_bindings::{Key, KeyBindings};
-use crate::{game_covers, game_names, gba_module_manager as gba, nes_module_manager as nes, preferences, validation_history};
+use crate::{
+    game_covers, game_names, gba_module_manager as gba, nes_module_manager as nes, preferences,
+    validation_history,
+};
 use emulation_core::host_runtime::{HostRuntime, HostRuntimeConfig};
 use emulation_core::module_management::ModuleId;
 use emulation_core::module_state_store::{default_user_state_path, ModuleStateStore};
@@ -1015,12 +1018,18 @@ impl Backend {
         let (executable, codes, module_name) = match module_id {
             Some("nes") => (
                 self.installed.clone(),
-                self.keys.nes_virtual_key_codes().map(|code| code.to_string()).join(","),
+                self.keys
+                    .nes_virtual_key_codes()
+                    .map(|code| code.to_string())
+                    .join(","),
                 "NES",
             ),
             Some("gba") => (
                 self.installed_gba.clone(),
-                self.keys_gba.gba_virtual_key_codes().map(|code| code.to_string()).join(","),
+                self.keys_gba
+                    .gba_virtual_key_codes()
+                    .map(|code| code.to_string())
+                    .join(","),
                 "Game Boy Advance",
             ),
             _ => {
@@ -1250,7 +1259,13 @@ impl Backend {
                     "EVENT|STATE|PAUSED" => session.paused = true,
                     "EVENT|STATE|RUNNING" => session.paused = false,
                     other => {
-                        let console = consoles::console_of(session.path.extension().and_then(|e| e.to_str()).unwrap_or(""));
+                        let console = consoles::console_of(
+                            session
+                                .path
+                                .extension()
+                                .and_then(|e| e.to_str())
+                                .unwrap_or(""),
+                        );
                         self.message = format!(
                             "Module {console} · {} : {}",
                             session
@@ -1276,7 +1291,13 @@ impl Backend {
                 session.running = false;
                 session.paused = false;
                 if !status.success() && session.quit_at.is_none() {
-                    let console = consoles::console_of(session.path.extension().and_then(|e| e.to_str()).unwrap_or(""));
+                    let console = consoles::console_of(
+                        session
+                            .path
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .unwrap_or(""),
+                    );
                     self.message = format!("Le module {console} s'est arrêté : {status}");
                 }
                 changed = true;
@@ -1466,9 +1487,21 @@ impl Backend {
 
     fn save_keys(&mut self) {
         let (module_id, codes) = if self.controls_profile == 1 {
-            ("gba", self.keys_gba.gba_virtual_key_codes().map(|code| code.to_string()).join(","))
+            (
+                "gba",
+                self.keys_gba
+                    .gba_virtual_key_codes()
+                    .map(|code| code.to_string())
+                    .join(","),
+            )
         } else {
-            ("nes", self.keys.nes_virtual_key_codes().map(|code| code.to_string()).join(","))
+            (
+                "nes",
+                self.keys
+                    .nes_virtual_key_codes()
+                    .map(|code| code.to_string())
+                    .join(","),
+            )
         };
         let result = if module_id == "gba" {
             self.keys_gba.save(self.config.as_deref(), module_id)
@@ -1487,11 +1520,15 @@ impl Backend {
         for session in self.sessions.iter_mut().filter(|session| {
             session.running
                 && consoles::module_for(
-                    session.path.extension().and_then(|extension| extension.to_str()).unwrap_or("")
+                    session
+                        .path
+                        .extension()
+                        .and_then(|extension| extension.to_str())
+                        .unwrap_or("")
                 ) == Some(module_id)
         }) {
-            if let Err(error) = writeln!(session.commands, "{command}")
-                .and_then(|()| session.commands.flush())
+            if let Err(error) =
+                writeln!(session.commands, "{command}").and_then(|()| session.commands.flush())
             {
                 self.message = format!("Réglage non transmis au module : {error}");
             }
