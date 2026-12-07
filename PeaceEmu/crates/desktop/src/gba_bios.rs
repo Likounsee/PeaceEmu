@@ -87,7 +87,11 @@ mod tests {
     use std::path::PathBuf;
 
     fn temp_root() -> PathBuf {
-        std::env::temp_dir().join(format!("peaceemu-gba-bios-{}", std::process::id()))
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        std::env::temp_dir().join(format!("peaceemu-gba-bios-{}-{nonce}", std::process::id()))
     }
 
     #[test]
