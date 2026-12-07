@@ -395,7 +395,9 @@ impl KeyBindings {
             .join("keybindings")
             .join(format!("{module_id}.conf"));
         let contents = read_binding_file(&module_path).or_else(|| {
-            inherit_legacy.then(|| read_binding_file(&directory.join("keybindings.conf"))).flatten()
+            inherit_legacy
+                .then(|| read_binding_file(&directory.join("keybindings.conf")))
+                .flatten()
         });
         let Some(contents) = contents else {
             return bindings;
@@ -478,8 +480,7 @@ impl KeyBindings {
     /// Windows virtual-key codes in the GBA hardware order: A, B, Select,
     /// Start, Right, Left, Up, Down, R, L.
     pub(crate) fn gba_virtual_key_codes(&self) -> [i32; 10] {
-        [4, 5, 9, 8, 3, 2, 0, 1, 7, 6]
-            .map(|index| windows_virtual_key(self.keys[index]))
+        [4, 5, 9, 8, 3, 2, 0, 1, 7, 6].map(|index| windows_virtual_key(self.keys[index]))
     }
 
     #[cfg(test)]
@@ -745,7 +746,8 @@ mod tests {
 
     #[test]
     fn isolated_module_bindings_do_not_inherit_legacy_global_keys() {
-        let root = std::env::temp_dir().join(format!("peaceemu-isolated-bindings-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("peaceemu-isolated-bindings-{}", std::process::id()));
         let config = root.join("preferences.json");
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("keybindings.conf"), "4=Q\n").unwrap();
