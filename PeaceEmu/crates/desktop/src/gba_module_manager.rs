@@ -698,10 +698,10 @@ mod tests {
     fn embedded_module_catalogue_is_versioned_and_contains_gba() {
         let module = gba_module_descriptor().expect("checked-in GBA module entry must be valid");
         assert_eq!(module.id, "gba");
-        assert_eq!(module.repository, "Likounsee/PeaceEmu-GBA");
+        assert_eq!(module.repository, "Likounsee/PeaceEmu-GB");
         assert_eq!(
             module.release_api,
-            "https://api.github.com/repos/Likounsee/PeaceEmu-GBA/releases?per_page=20"
+            "https://api.github.com/repos/Likounsee/PeaceEmu-GB/releases?per_page=20"
         );
         assert_eq!(module.tag_prefix, "gba-module-");
         assert_eq!(module.minimum_peaceemu_version, "0.2.3");
@@ -746,18 +746,18 @@ mod tests {
     #[test]
     fn only_accepts_assets_from_the_expected_repository_and_tag() {
         assert!(official_release_asset_url(
-            "https://github.com/Likounsee/PeaceEmu-GBA/releases/download/gba-module-0.1.3/peaceemu-gba-desktop.exe",
-            "Likounsee/PeaceEmu-GBA",
+            "https://github.com/Likounsee/PeaceEmu-GB/releases/download/gba-module-0.1.3/peaceemu-gba-desktop.exe",
+            "Likounsee/PeaceEmu-GB",
             "gba-module-0.1.3"
         ));
         assert!(!official_release_asset_url(
             "https://example.com/peaceemu-gba-desktop.exe",
-            "Likounsee/PeaceEmu-GBA",
+            "Likounsee/PeaceEmu-GB",
             "gba-module-0.1.3"
         ));
         assert!(!official_release_asset_url(
             "https://github.com/evil/Repo/releases/download/gba-module-0.1.3/peaceemu-gba-desktop.exe",
-            "Likounsee/PeaceEmu-GBA",
+            "Likounsee/PeaceEmu-GB",
             "gba-module-0.1.3"
         ));
     }
