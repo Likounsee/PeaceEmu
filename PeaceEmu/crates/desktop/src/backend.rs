@@ -2,7 +2,10 @@
 
 use crate::consoles;
 use crate::key_bindings::{Key, KeyBindings};
-use crate::{game_covers, game_names, nes_module_manager as nes, preferences, validation_history};
+use crate::{
+    game_covers, game_names, gba_module_manager as gba, nes_module_manager as nes, preferences,
+    validation_history,
+};
 use emulation_core::host_runtime::{HostRuntime, HostRuntimeConfig};
 use emulation_core::module_management::ModuleId;
 use emulation_core::module_state_store::{default_user_state_path, ModuleStateStore};
@@ -31,6 +34,8 @@ pub const ACCENTS: [[u8; 3]; 6] = [
 ];
 /// Actions NES remappables (index dans `key_bindings::ACTIONS`).
 pub const NES_ACTIONS: [usize; 8] = [0, 1, 2, 3, 4, 5, 8, 9];
+/// Keyboard binding slots displayed in GBA hardware order.
+pub const GBA_ACTIONS: [usize; 10] = [4, 5, 9, 8, 3, 2, 0, 1, 7, 6];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Page {
@@ -59,6 +64,9 @@ pub enum Action {
     Session(usize, &'static str),
     Install,
     Uninstall,
+    InstallGba,
+    UninstallGba,
+    ControlProfile(usize),
     CancelUninstall,
     Brand(usize),
     Open(usize),
@@ -146,11 +154,15 @@ pub struct Backend {
     names: HashMap<PathBuf, String>,
     pub covers: HashMap<PathBuf, PathBuf>,
     keys: KeyBindings,
+    keys_gba: KeyBindings,
+    /// 0 = NES, 1 = GBA in the controls settings page.
+    pub controls_profile: usize,
     pub games: Vec<Game>,
     consoles: Vec<String>,
     pub sessions: Vec<Session>,
     job: Option<Job>,
     pub installed: Option<PathBuf>,
+    pub installed_gba: Option<PathBuf>,
     pub page: Page,
     pub tab: usize,
     pub filter: usize,
@@ -243,6 +255,8 @@ impl Backend {
             names: config.as_deref().map(game_names::load).unwrap_or_default(),
             covers: config.as_deref().map(game_covers::load).unwrap_or_default(),
             keys: KeyBindings::load(config.as_deref(), "nes"),
+            keys_gba: KeyBindings::load_isolated(config.as_deref(), "gba"),
+            controls_profile: 0,
             can_save: config.is_some(),
             config,
             missing: vec![],
@@ -251,6 +265,7 @@ impl Backend {
             sessions: vec![],
             job: None,
             installed: nes::installed_executable_path(),
+            installed_gba: gba::installed_executable_path(),
             page: Page::Home,
             tab: 0,
             filter: 0,
@@ -474,7 +489,11 @@ impl Backend {
     }
 
     pub fn key_label(&self, action: usize) -> String {
-        self.keys.display_label(action, !self.english())
+        if self.controls_profile == 1 {
+            self.keys_gba.display_label(action, !self.english())
+        } else {
+            self.keys.display_label(action, !self.english())
+        }
     }
 
     /// Met à jour la couleur depuis le sélecteur HSV (coordonnées de la fenêtre UI 1600×900).
@@ -492,7 +511,6 @@ impl Backend {
             }
             Action::AccentHuePicker => {
                 const X: i32 = 92;
-                const Y: i32 = 476;
                 const W: i32 = 300;
                 hue = ((x - X) as f32 / (W - 1) as f32).clamp(0.0, 1.0) * 360.0;
             }
@@ -609,7 +627,7 @@ impl Backend {
             Action::Brand(brand) => self.brand = brand,
             Action::DismissWarning => self.import_warning = None,
             Action::CancelUninstall => self.confirm_uninstall = false,
-            Action::CancelCapture => {}
+            Action::CancelCapture => self.capture = None,
             Action::HexAccent => {
                 self.edit = format!(
                     "#{:02X}{:02X}{:02X}",
@@ -754,9 +772,19 @@ impl Backend {
             }
             Action::Install => self.install(),
             Action::Uninstall => self.uninstall(),
+            Action::InstallGba => self.install_gba(),
+            Action::UninstallGba => self.uninstall_gba(),
+            Action::ControlProfile(profile) => {
+                self.controls_profile = profile.min(1);
+                self.capture = None;
+            }
             Action::Capture(index) => self.capture = Some(index),
             Action::ResetKeys => {
-                self.keys.reset();
+                if self.controls_profile == 1 {
+                    self.keys_gba.reset();
+                } else {
+                    self.keys.reset();
+                }
                 self.save_keys();
             }
             Action::Accent(i) => {
@@ -985,10 +1013,29 @@ impl Backend {
             return;
         };
         let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-        if consoles::module_for(extension) != Some("nes") {
-            self.message = "Aucun cœur disponible pour cette console.".into();
-            return;
-        }
+        let module_id = consoles::module_for(extension);
+        let (executable, codes, module_name) = match module_id {
+            Some("nes") => (
+                self.installed.clone(),
+                self.keys
+                    .nes_virtual_key_codes()
+                    .map(|code| code.to_string())
+                    .join(","),
+                "NES",
+            ),
+            Some("gba") => (
+                self.installed_gba.clone(),
+                self.keys_gba
+                    .gba_virtual_key_codes()
+                    .map(|code| code.to_string())
+                    .join(","),
+                "Game Boy Advance",
+            ),
+            _ => {
+                self.message = "Aucun module disponible pour cette console.".into();
+                return;
+            }
+        };
         if !path.is_file() {
             self.message = "Fichier introuvable.".into();
             return;
@@ -998,16 +1045,11 @@ impl Backend {
             self.message = "Ce jeu est déjà ouvert.".into();
             return;
         }
-        let Some(executable) = nes::installed_executable_path() else {
+        let Some(executable) = executable else {
             self.page = Page::Systems;
-            self.message = "Installe d'abord le module NES.".into();
+            self.message = format!("Installe d'abord le module {module_name}.");
             return;
         };
-        let codes = self
-            .keys
-            .nes_virtual_key_codes()
-            .map(|c| c.to_string())
-            .join(",");
         let mut command = Command::new(executable);
         command.arg(&path).arg("--keys").arg(codes);
         if let Ok(host) = std::env::current_exe() {
@@ -1066,7 +1108,7 @@ impl Backend {
                 {
                     self.message = format!("Historique non enregistré : {error}");
                 } else {
-                    self.message = "Module NES démarré.".into();
+                    self.message = format!("Module {module_name} démarré.");
                 }
                 self.refresh();
             }
@@ -1076,7 +1118,7 @@ impl Backend {
                     .record_validation(&path, ContentValidation::Rejected(error.to_string()));
                 self.validated.remove(&path);
                 let _ = validation_history::save(self.config.as_deref(), &self.validated);
-                self.message = format!("Impossible de démarrer le module NES : {error}");
+                self.message = format!("Impossible de démarrer le module {module_name} : {error}");
                 self.refresh();
             }
         }
@@ -1108,7 +1150,7 @@ impl Backend {
                     .and_then(|p| p.file_name())
                     .and_then(|n| n.to_str())
                     .and_then(|n| n.strip_prefix("nes-module-"));
-                record_module(version)?;
+                record_module("nes", version)?;
                 Ok("Module NES installé.".to_owned())
             });
             let _ = sender.send(Progress::Done(result));
@@ -1116,6 +1158,56 @@ impl Backend {
         self.job = Some(Job::Install(receiver));
         self.progress = Some((0, "prepare", String::new()));
         self.message = "Installation du module NES…".into();
+    }
+
+    fn install_gba(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        let (sender, receiver) = mpsc::channel();
+        std::thread::spawn(move || {
+            let progress = sender.clone();
+            let result = gba::install_latest(move |p| {
+                let _ = progress.send(Progress::Step(p.percent, p.stage, p.detail));
+            });
+            let result = result.and_then(|path| {
+                let version = path
+                    .parent()
+                    .and_then(|parent| parent.file_name())
+                    .and_then(|name| name.to_str())
+                    .and_then(|name| name.strip_prefix("gba-module-"));
+                record_module("gba", version)?;
+                Ok("Module Game Boy Advance installé.".to_owned())
+            });
+            let _ = sender.send(Progress::Done(result));
+        });
+        self.job = Some(Job::Install(receiver));
+        self.progress = Some((0, "prepare", String::new()));
+        self.message = "Installation du module Game Boy Advance…".into();
+    }
+
+    fn uninstall_gba(&mut self) {
+        if self.job.is_some() {
+            return;
+        }
+        if self.sessions.iter().any(|session| session.running) {
+            self.message = "Ferme les jeux avant de désinstaller le module.".into();
+            return;
+        }
+        if !self.confirm_uninstall {
+            self.confirm_uninstall = true;
+            return;
+        }
+        self.confirm_uninstall = false;
+        let (sender, receiver) = mpsc::channel();
+        std::thread::spawn(move || {
+            let result = gba::uninstall_all().and_then(|_| {
+                record_module("gba", None)?;
+                Ok("Module Game Boy Advance désinstallé.".to_owned())
+            });
+            let _ = sender.send(Progress::Done(result));
+        });
+        self.job = Some(Job::Uninstall(receiver));
     }
 
     fn uninstall(&mut self) {
@@ -1134,7 +1226,7 @@ impl Backend {
         let (sender, receiver) = mpsc::channel();
         std::thread::spawn(move || {
             let result = nes::uninstall_all().and_then(|_| {
-                record_module(None)?;
+                record_module("nes", None)?;
                 Ok("Module NES désinstallé.".to_owned())
             });
             let _ = sender.send(Progress::Done(result));
@@ -1166,8 +1258,15 @@ impl Backend {
                     "EVENT|STATE|PAUSED" => session.paused = true,
                     "EVENT|STATE|RUNNING" => session.paused = false,
                     other => {
+                        let console = consoles::console_of(
+                            session
+                                .path
+                                .extension()
+                                .and_then(|e| e.to_str())
+                                .unwrap_or(""),
+                        );
                         self.message = format!(
-                            "Module NES · {} : {}",
+                            "Module {console} · {} : {}",
                             session
                                 .path
                                 .file_name()
@@ -1191,7 +1290,14 @@ impl Backend {
                 session.running = false;
                 session.paused = false;
                 if !status.success() && session.quit_at.is_none() {
-                    self.message = format!("Le module NES s'est arrêté : {status}");
+                    let console = consoles::console_of(
+                        session
+                            .path
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .unwrap_or(""),
+                    );
+                    self.message = format!("Le module {console} s'est arrêté : {status}");
                 }
                 changed = true;
             }
@@ -1231,6 +1337,7 @@ impl Backend {
             self.job = None;
             self.progress = None;
             self.installed = nes::installed_executable_path();
+            self.installed_gba = gba::installed_executable_path();
             changed = true;
         }
         changed
@@ -1255,7 +1362,12 @@ impl Backend {
                 .or_else(|| new_modifier.map(|i| [Key::F25, Key::F26, Key::F27, Key::F28][i]));
             if let Some(key) = key {
                 self.capture = None;
-                match self.keys.assign_or_swap(action, key) {
+                let assignment = if self.controls_profile == 1 {
+                    self.keys_gba.assign_or_swap(action, key)
+                } else {
+                    self.keys.assign_or_swap(action, key)
+                };
+                match assignment {
                     Ok(swapped) => {
                         self.save_keys();
                         if let Some(other) = swapped {
@@ -1373,17 +1485,53 @@ impl Backend {
     }
 
     fn save_keys(&mut self) {
-        if let Err(error) = self.keys.save(self.config.as_deref(), "nes") {
+        let (module_id, codes) = if self.controls_profile == 1 {
+            (
+                "gba",
+                self.keys_gba
+                    .gba_virtual_key_codes()
+                    .map(|code| code.to_string())
+                    .join(","),
+            )
+        } else {
+            (
+                "nes",
+                self.keys
+                    .nes_virtual_key_codes()
+                    .map(|code| code.to_string())
+                    .join(","),
+            )
+        };
+        let result = if module_id == "gba" {
+            self.keys_gba.save(self.config.as_deref(), module_id)
+        } else {
+            self.keys.save(self.config.as_deref(), module_id)
+        };
+        if let Err(error) = result {
             self.message = format!("Touches non enregistrées : {error}");
             return;
         }
-        let codes = self
-            .keys
-            .nes_virtual_key_codes()
-            .map(|c| c.to_string())
-            .join(",");
-        self.broadcast(&format!("KEYS {codes}"));
+        self.broadcast_module(module_id, &format!("KEYS {codes}"));
         self.message = "Touches enregistrées.".into();
+    }
+
+    fn broadcast_module(&mut self, module_id: &str, command: &str) {
+        for session in self.sessions.iter_mut().filter(|session| {
+            session.running
+                && consoles::module_for(
+                    session
+                        .path
+                        .extension()
+                        .and_then(|extension| extension.to_str())
+                        .unwrap_or(""),
+                ) == Some(module_id)
+        }) {
+            if let Err(error) =
+                writeln!(session.commands, "{command}").and_then(|()| session.commands.flush())
+            {
+                self.message = format!("Réglage non transmis au module : {error}");
+            }
+        }
     }
 
     pub fn shutdown(&mut self) {
@@ -1405,11 +1553,11 @@ impl Backend {
     }
 }
 
-fn record_module(version: Option<&str>) -> Result<(), String> {
+fn record_module(module_id: &str, version: Option<&str>) -> Result<(), String> {
     let path = default_user_state_path().map_err(|e| e.to_string())?;
     let store = ModuleStateStore::new(path);
     let mut state = store.load().map_err(|e| e.to_string())?;
-    let id = ModuleId::new("nes").map_err(|e| e.to_string())?;
+    let id = ModuleId::new(module_id).map_err(|e| e.to_string())?;
     match version {
         Some(version) => state
             .record_installed(id, version.to_owned())

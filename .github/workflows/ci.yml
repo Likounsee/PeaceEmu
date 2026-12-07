@@ -2,7 +2,7 @@ name: CI and Release
 
 on:
   push:
-    branches: [PeaceEmu]
+    branches: [PeaceEmu, feature/gba-host-integration]
     tags: ["v*"]
   pull_request:
     branches: [PeaceEmu]

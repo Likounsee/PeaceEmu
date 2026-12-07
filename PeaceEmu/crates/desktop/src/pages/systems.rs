@@ -6,7 +6,16 @@ use super::*;
 
 pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
     let (x, w, y) = (t.x, t.w, t.y);
-    header(c, t, "Systèmes et modules", l(app, "Installez une console : elle sera ajoutée directement à PeaceEmu et prête à être utilisée.", "Install a console to add it directly to PeaceEmu, ready to use."));
+    header(
+        c,
+        t,
+        "Systèmes et modules",
+        l(
+            app,
+            "Installez les modules ici : ils seront ensuite lancés directement depuis la Bibliothèque.",
+            "Install modules here, then launch their games directly from the Library.",
+        ),
+    );
     for (i, brand) in ["Nintendo", "Xbox", "PlayStation"].iter().enumerate() {
         button(
             c,
@@ -17,7 +26,8 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
             Some(Action::Brand(i)),
         );
     }
-    c.bx(x, y + 150, w, 190, 18, t.card);
+
+    c.bx(x, y + 150, w, 540, 18, t.card);
     if app.brand != 0 {
         c.text(
             x + 28,
@@ -34,107 +44,205 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
         );
         return;
     }
-    let available = !crate::nes_module_manager::available_module_ids().is_empty();
-    c.bx(x + 24, y + 174, 56, 56, 12, t.inner);
-    c.text(x + 38, y + 209, "NI", 18.0, Bold, t.fg, 40);
-    c.text(x + 100, y + 196, "Nintendo (NES)", 22.0, Bold, t.fg, 400);
-    c.text(
-        x + 100,
-        y + 220,
-        "Nintendo Entertainment System",
-        13.0,
-        Regular,
-        t.dim,
-        400,
-    );
-    let status = match &app.installed {
-        Some(path) => {
-            let version = path
-                .parent()
-                .and_then(|p| p.file_name())
-                .and_then(|n| n.to_str())
-                .and_then(|n| n.strip_prefix("nes-module-"))
-                .unwrap_or("?");
-            format!("{} · v{version}", l(app, "Installé", "Installed"))
-        }
-        None if available => l(app, "Disponible", "Available").to_owned(),
-        None => l(
-            app,
-            "Indisponible sur cette plateforme (module Windows 64 bits)",
-            "Unavailable on this platform (64-bit Windows module)",
-        )
-        .to_owned(),
-    };
-    c.text(x + 100, y + 248, &status, 14.0, Medium, t.fg, w - 600);
-    let idle = app.job_label().is_none();
-    let label = app.job_label().unwrap_or(if app.installed.is_some() {
-        l(app, "Mettre à jour", "Update")
-    } else {
-        "Installer"
-    });
-    button(
+
+    let nes_available = crate::nes_module_manager::available_module_ids()
+        .iter()
+        .any(|id| id == "nes");
+    let gba_available = crate::gba_module_manager::available_module_ids()
+        .iter()
+        .any(|id| id == "gba");
+    let card_width = (w - 60) / 2;
+
+    module_card(
         c,
+        app,
         t,
-        (x + w as i32 - 250, y + 176, 226),
-        label,
-        true,
-        (idle && available).then_some(Action::Install),
+        ModuleCard {
+            x: x + 20,
+            y: y + 168,
+            width: card_width,
+            title: "Nintendo Entertainment System",
+            subtitle: "Module NES",
+            installed: app.installed.as_ref(),
+            version_prefix: "nes-module-",
+            available: nes_available,
+            install_action: Action::Install,
+            uninstall_action: Action::Uninstall,
+        },
     );
-    if app.installed.is_some() {
-        button(
-            c,
-            t,
-            (x + w as i32 - 250, y + 230, 226),
-            "Désinstaller",
-            false,
-            idle.then_some(Action::Uninstall),
-        );
-    }
-    c.text(x + 28, y + 310, "Seuls les fichiers du module sont supprimés ; jeux, sauvegardes et paramètres sont conservés.", 14.0, Regular, t.dim, w - 60);
+    module_card(
+        c,
+        app,
+        t,
+        ModuleCard {
+            x: x + 40 + card_width as i32,
+            y: y + 168,
+            width: card_width,
+            title: "Game Boy Advance",
+            subtitle: "Module GBA",
+            installed: app.installed_gba.as_ref(),
+            version_prefix: "gba-module-",
+            available: gba_available,
+            install_action: Action::InstallGba,
+            uninstall_action: Action::UninstallGba,
+        },
+    );
+
     if let Some((percent, stage, detail)) = &app.progress {
-        c.bx(x, y + 360, w, 130, 18, t.card);
+        let progress_y = y + 360;
+        c.bx(x + 20, progress_y, w - 40, 150, 16, t.inner);
         c.text(
-            x + 28,
-            y + 394,
-            l(
-                app,
-                "Installation de Nintendo (NES)",
-                "Nintendo (NES) installation",
-            ),
+            x + 44,
+            progress_y + 34,
+            l(app, "Installation du module", "Module installation"),
             17.0,
             Bold,
             t.fg,
             500,
         );
         c.text(
-            x + w as i32 - 90,
-            y + 394,
+            x + w as i32 - 100,
+            progress_y + 34,
             &format!("{percent} %"),
             17.0,
             Bold,
             t.fg,
             70,
         );
-        c.bx(x + 28, y + 412, w - 56, 12, 6, t.inner);
+        c.bx(x + 44, progress_y + 52, w - 88, 12, 6, t.card);
         c.bx(
-            x + 28,
-            y + 412,
-            ((w - 56) * u32::from((*percent).min(100)) / 100).max(12),
+            x + 44,
+            progress_y + 52,
+            ((w - 88) * u32::from((*percent).min(100)) / 100).max(12),
             12,
             6,
             t.acc,
         );
         c.text(
-            x + 28,
-            y + 450,
+            x + 44,
+            progress_y + 88,
             stage_label(app, stage),
             14.0,
             Medium,
             t.fg,
-            w - 60,
+            w - 90,
         );
-        c.text(x + 28, y + 472, detail, 12.0, Regular, t.dim, w - 60);
+        c.text(
+            x + 44,
+            progress_y + 112,
+            detail,
+            12.0,
+            Regular,
+            t.dim,
+            w - 90,
+        );
+    } else {
+        c.text(
+            x + 28,
+            y + 365,
+            l(
+                app,
+                "Les modules sont installés séparément. Les ROM, sauvegardes et réglages restent gérés par PeaceEmu.",
+                "Modules are installed separately. ROMs, saves and settings remain managed by PeaceEmu.",
+            ),
+            14.0,
+            Regular,
+            t.dim,
+            w - 56,
+        );
     }
+}
+
+struct ModuleCard<'a> {
+    x: i32,
+    y: i32,
+    width: u32,
+    title: &'a str,
+    subtitle: &'a str,
+    installed: Option<&'a std::path::PathBuf>,
+    version_prefix: &'a str,
+    available: bool,
+    install_action: Action,
+    uninstall_action: Action,
+}
+
+fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
+    let ModuleCard {
+        x,
+        y,
+        width,
+        title,
+        subtitle,
+        installed,
+        version_prefix,
+        available,
+        install_action,
+        uninstall_action,
+    } = card;
+    c.bx(x, y, width, 176, 14, t.inner);
+    c.bx(x + 16, y + 18, 54, 54, 12, t.card);
+    c.text(x + 27, y + 52, "NI", 17.0, Bold, t.fg, 40);
+    c.text(x + 84, y + 32, title, 18.0, Bold, t.fg, width - 330);
+    c.text(x + 84, y + 56, subtitle, 13.0, Regular, t.dim, width - 330);
+
+    let status = match installed {
+        Some(path) => {
+            let version = path
+                .parent()
+                .and_then(|parent| parent.file_name())
+                .and_then(|name| name.to_str())
+                .and_then(|name| name.strip_prefix(version_prefix))
+                .unwrap_or("?");
+            format!("{} · v{version}", l(app, "Installé", "Installed"))
+        }
+        None if available => l(app, "Disponible", "Available").to_owned(),
+        None => l(
+            app,
+            "Indisponible sur cette plateforme",
+            "Unavailable on this platform",
+        )
+        .to_owned(),
+    };
+    c.text(x + 84, y + 88, &status, 13.0, Medium, t.fg, width - 330);
+
+    let idle = app.job_label().is_none();
+    let install_label = app.job_label().unwrap_or(if installed.is_some() {
+        l(app, "Mettre à jour", "Update")
+    } else {
+        l(app, "Installer", "Install")
+    });
+    let action_x = x + width as i32 - 214;
+    button(
+        c,
+        t,
+        (action_x, y + 18, 194),
+        install_label,
+        true,
+        (idle && available).then_some(install_action),
+    );
+    if installed.is_some() {
+        button(
+            c,
+            t,
+            (action_x, y + 76, 194),
+            l(app, "Désinstaller", "Uninstall"),
+            false,
+            idle.then_some(uninstall_action),
+        );
+    }
+    c.text(
+        x + 20,
+        y + 142,
+        l(
+            app,
+            "Lancement depuis la Bibliothèque",
+            "Launch from the Library",
+        ),
+        12.0,
+        Regular,
+        t.dim,
+        width - 40,
+    );
 }
 
 pub(crate) fn stage_label<'a>(app: &Backend, stage: &str) -> &'a str {

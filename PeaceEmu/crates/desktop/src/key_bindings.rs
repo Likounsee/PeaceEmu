@@ -374,6 +374,16 @@ pub(crate) struct KeyBindings {
 
 impl KeyBindings {
     pub(crate) fn load(config: Option<&Path>, module_id: &str) -> Self {
+        Self::load_inner(config, module_id, true)
+    }
+
+    /// Loads only this module's file; never inherits another module's legacy
+    /// global bindings. Use this for newly introduced, isolated controller maps.
+    pub(crate) fn load_isolated(config: Option<&Path>, module_id: &str) -> Self {
+        Self::load_inner(config, module_id, false)
+    }
+
+    fn load_inner(config: Option<&Path>, module_id: &str, inherit_legacy: bool) -> Self {
         let mut bindings = Self { keys: DEFAULTS };
         let Some(directory) = config.and_then(Path::parent) else {
             return bindings;
@@ -384,10 +394,11 @@ impl KeyBindings {
         let module_path = directory
             .join("keybindings")
             .join(format!("{module_id}.conf"));
-        // Prefer the module-specific file. Fall back to the legacy global file
-        // so existing users retain their previous mapping after upgrading.
-        let contents = read_binding_file(&module_path)
-            .or_else(|| read_binding_file(&directory.join("keybindings.conf")));
+        let contents = read_binding_file(&module_path).or_else(|| {
+            inherit_legacy
+                .then(|| read_binding_file(&directory.join("keybindings.conf")))
+                .flatten()
+        });
         let Some(contents) = contents else {
             return bindings;
         };
@@ -464,6 +475,12 @@ impl KeyBindings {
     /// Windows virtual-key codes in the NES module's A, B, Select, Start, Up, Down, Left, Right order.
     pub(crate) fn nes_virtual_key_codes(&self) -> [i32; 8] {
         [4, 5, 9, 8, 0, 1, 2, 3].map(|index| windows_virtual_key(self.keys[index]))
+    }
+
+    /// Windows virtual-key codes in the GBA hardware order: A, B, Select,
+    /// Start, Right, Left, Up, Down, R, L.
+    pub(crate) fn gba_virtual_key_codes(&self) -> [i32; 10] {
+        [4, 5, 9, 8, 3, 2, 0, 1, 7, 6].map(|index| windows_virtual_key(self.keys[index]))
     }
 
     #[cfg(test)]
@@ -691,6 +708,15 @@ mod tests {
     }
 
     #[test]
+    fn gba_virtual_key_codes_follow_the_hardware_key_order() {
+        let bindings = KeyBindings { keys: DEFAULTS };
+        assert_eq!(
+            bindings.gba_virtual_key_codes(),
+            [0x5a, 0x58, 0x20, 0x0d, 0x27, 0x25, 0x26, 0x28, 0x53, 0x41]
+        );
+    }
+
+    #[test]
     fn defaults_keep_existing_layout() {
         let bindings = KeyBindings { keys: DEFAULTS };
         assert_eq!(bindings.control(Key::ArrowUp), Some(InputControl::Up));
@@ -714,6 +740,23 @@ mod tests {
         let loaded = KeyBindings::load(Some(&config), "nes");
         assert_eq!(loaded.control(Key::Space), Some(InputControl::Select));
         assert_eq!(loaded.control(Key::Backspace), None);
+
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn isolated_module_bindings_do_not_inherit_legacy_global_keys() {
+        let root =
+            std::env::temp_dir().join(format!("peaceemu-isolated-bindings-{}", std::process::id()));
+        let config = root.join("preferences.json");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("keybindings.conf"), "4=Q\n").unwrap();
+
+        let inherited = KeyBindings::load(Some(&config), "nes");
+        let isolated = KeyBindings::load_isolated(Some(&config), "gba");
+        assert_eq!(inherited.control(Key::Q), Some(InputControl::Action1));
+        assert_eq!(isolated.control(Key::Z), Some(InputControl::Action1));
+        assert_eq!(isolated.control(Key::Q), None);
 
         std::fs::remove_dir_all(root).unwrap();
     }

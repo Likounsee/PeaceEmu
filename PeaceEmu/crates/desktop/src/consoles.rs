@@ -32,8 +32,8 @@ pub const CONSOLES: &[ConsoleInfo] = &[
     },
     ConsoleInfo {
         name: "Game Boy Advance",
-        extensions: &["gba"],
-        module_id: None,
+        extensions: &["gba", "agb"],
+        module_id: Some("gba"),
     },
 ];
 
@@ -80,6 +80,7 @@ mod tests {
     fn extensions_map_to_their_console() {
         assert_eq!(console_of("NES"), "NES");
         assert_eq!(console_of("gbc"), "Game Boy Color");
+        assert_eq!(console_of("AGB"), "Game Boy Advance");
         assert_eq!(console_of("zip"), OTHER);
         assert!(rank("NES") < rank("Game Boy"));
         assert!(rank(OTHER) > rank("Game Boy Advance"));
@@ -89,5 +90,7 @@ mod tests {
     fn only_consoles_with_a_module_can_launch() {
         assert_eq!(module_for("nes"), Some("nes"));
         assert_eq!(module_for("gb"), None);
+        assert_eq!(module_for("gba"), Some("gba"));
+        assert_eq!(module_for("agb"), Some("gba"));
     }
 }
