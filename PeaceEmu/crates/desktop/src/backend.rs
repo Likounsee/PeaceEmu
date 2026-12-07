@@ -1524,7 +1524,7 @@ impl Backend {
                         .path
                         .extension()
                         .and_then(|extension| extension.to_str())
-                        .unwrap_or("")
+                        .unwrap_or(""),
                 ) == Some(module_id)
         }) {
             if let Err(error) =
