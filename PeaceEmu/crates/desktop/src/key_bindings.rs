@@ -374,6 +374,16 @@ pub(crate) struct KeyBindings {
 
 impl KeyBindings {
     pub(crate) fn load(config: Option<&Path>, module_id: &str) -> Self {
+        Self::load_inner(config, module_id, true)
+    }
+
+    /// Loads only this module's file; never inherits another module's legacy
+    /// global bindings. Use this for newly introduced, isolated controller maps.
+    pub(crate) fn load_isolated(config: Option<&Path>, module_id: &str) -> Self {
+        Self::load_inner(config, module_id, false)
+    }
+
+    fn load_inner(config: Option<&Path>, module_id: &str, inherit_legacy: bool) -> Self {
         let mut bindings = Self { keys: DEFAULTS };
         let Some(directory) = config.and_then(Path::parent) else {
             return bindings;
@@ -384,10 +394,9 @@ impl KeyBindings {
         let module_path = directory
             .join("keybindings")
             .join(format!("{module_id}.conf"));
-        // Prefer the module-specific file. Fall back to the legacy global file
-        // so existing users retain their previous mapping after upgrading.
-        let contents = read_binding_file(&module_path)
-            .or_else(|| read_binding_file(&directory.join("keybindings.conf")));
+        let contents = read_binding_file(&module_path).or_else(|| {
+            inherit_legacy.then(|| read_binding_file(&directory.join("keybindings.conf"))).flatten()
+        });
         let Some(contents) = contents else {
             return bindings;
         };
@@ -730,6 +739,22 @@ mod tests {
         let loaded = KeyBindings::load(Some(&config), "nes");
         assert_eq!(loaded.control(Key::Space), Some(InputControl::Select));
         assert_eq!(loaded.control(Key::Backspace), None);
+
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn isolated_module_bindings_do_not_inherit_legacy_global_keys() {
+        let root = std::env::temp_dir().join(format!("peaceemu-isolated-bindings-{}", std::process::id()));
+        let config = root.join("preferences.json");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("keybindings.conf"), "4=Q\\n").unwrap();
+
+        let inherited = KeyBindings::load(Some(&config), "nes");
+        let isolated = KeyBindings::load_isolated(Some(&config), "gba");
+        assert_eq!(inherited.control(Key::Q), Some(InputControl::Action1));
+        assert_eq!(isolated.control(Key::Z), Some(InputControl::Action1));
+        assert_eq!(isolated.control(Key::Q), None);
 
         std::fs::remove_dir_all(root).unwrap();
     }
