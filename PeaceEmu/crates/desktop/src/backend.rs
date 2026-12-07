@@ -511,7 +511,6 @@ impl Backend {
             }
             Action::AccentHuePicker => {
                 const X: i32 = 92;
-                const Y: i32 = 476;
                 const W: i32 = 300;
                 hue = ((x - X) as f32 / (W - 1) as f32).clamp(0.0, 1.0) * 360.0;
             }
