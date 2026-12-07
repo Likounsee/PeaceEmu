@@ -262,7 +262,7 @@ impl Backend {
             keys_gba: KeyBindings::load_isolated(config.as_deref(), "gba"),
             controls_profile: 0,
             can_save: config.is_some(),
-            config,
+            config: config.clone(),
             missing: vec![],
             games: vec![],
             consoles: vec!["Toutes".to_owned()],
