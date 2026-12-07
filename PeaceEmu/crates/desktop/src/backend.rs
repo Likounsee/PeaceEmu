@@ -1026,7 +1026,7 @@ impl Backend {
         match gba_bios::remove(&config) {
             Ok(()) => {
                 self.gba_bios = None;
-                self.say("BIOS GBA retiré. Le module demandera un nouvel import avant le lancement.", "GBA BIOS removed. The module will require a new import before launch.");
+                self.say("BIOS GBA retiré. Les jeux GBA en ont besoin ; les jeux GB/GBC restent lançables.", "GBA BIOS removed. GBA games require it; GB/GBC games can still launch.");
             }
             Err(error) => self.message = error,
         }
