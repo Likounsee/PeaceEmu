@@ -704,7 +704,7 @@ mod tests {
             "https://api.github.com/repos/Likounsee/PeaceEmu-GB/releases?per_page=20"
         );
         assert_eq!(module.tag_prefix, "gba-module-");
-        assert_eq!(module.minimum_peaceemu_version, "0.2.3");
+        assert_eq!(module.minimum_peaceemu_version, "0.3.0");
         assert!(module
             .platforms
             .iter()
