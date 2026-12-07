@@ -47,7 +47,6 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
     let gba_available = crate::gba_module_manager::available_module_ids()
         .iter()
         .any(|id| id == "gba");
-    let card_gap = 16;
     let card_width = (w - 60) / 2;
 
     module_card(
