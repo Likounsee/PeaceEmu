@@ -238,8 +238,10 @@ fn remove_installed_versions(root: &Path) -> Result<usize, String> {
     Ok(removed)
 }
 
+const GB_GBC_MINIMUM_MODULE_VERSION: (u64, u64, u64) = (0, 1, 2);
+
 fn version_supports_gb(name: &str) -> bool {
-    version_number(name).is_some_and(|version| version >= (0, 1, 2))
+    version_number(name).is_some_and(|version| version >= GB_GBC_MINIMUM_MODULE_VERSION)
 }
 
 /// True only when the installed executable is new enough to dispatch GB/GBC ROMs.
