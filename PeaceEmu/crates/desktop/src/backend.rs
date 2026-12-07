@@ -145,6 +145,10 @@ enum Progress {
     Done(Result<String, String>),
 }
 
+fn requires_gba_bios(extension: &str) -> bool {
+    extension.eq_ignore_ascii_case("gba") || extension.eq_ignore_ascii_case("agb")
+}
+
 pub struct Backend {
     controller: ApplicationController,
     config: Option<PathBuf>,
@@ -1070,7 +1074,7 @@ impl Backend {
                     .gba_virtual_key_codes()
                     .map(|code| code.to_string())
                     .join(","),
-                "Game Boy Advance",
+                "Game Boy / Game Boy Color / Game Boy Advance",
             ),
             _ => {
                 self.message = "Aucun module disponible pour cette console.".into();
@@ -1093,12 +1097,12 @@ impl Backend {
         };
         let mut command = Command::new(executable);
         command.arg(&path).arg("--keys").arg(codes);
-        if module_id == Some("gba") {
+        if module_id == Some("gba") && requires_gba_bios(extension) {
             let Some(bios) = self.gba_bios.as_ref().filter(|bios| {
                 std::fs::metadata(bios).is_ok_and(|metadata| metadata.is_file() && metadata.len() == gba_bios::BIOS_SIZE)
             }) else {
                 self.page = Page::Systems;
-                self.message = "Importe un BIOS GBA valide depuis la page Systèmes avant de lancer ce jeu.".into();
+                self.message = "Importe un BIOS GBA valide pour lancer les jeux GBA (.gba/.agb). Les jeux GB/GBC n'en ont pas besoin.".into();
                 return;
             };
             command.arg("--bios").arg(bios);
