@@ -466,6 +466,13 @@ impl KeyBindings {
         [4, 5, 9, 8, 0, 1, 2, 3].map(|index| windows_virtual_key(self.keys[index]))
     }
 
+    /// Windows virtual-key codes in the GBA hardware order: A, B, Select,
+    /// Start, Right, Left, Up, Down, R, L.
+    pub(crate) fn gba_virtual_key_codes(&self) -> [i32; 10] {
+        [4, 5, 9, 8, 3, 2, 0, 1, 7, 6]
+            .map(|index| windows_virtual_key(self.keys[index]))
+    }
+
     #[cfg(test)]
     pub(crate) fn control(&self, key: Key) -> Option<InputControl> {
         self.keys
@@ -688,6 +695,15 @@ mod tests {
         );
         bindings.set(4, Key::Q).unwrap();
         assert_eq!(bindings.nes_virtual_key_codes()[0], 0x51);
+    }
+
+    #[test]
+    fn gba_virtual_key_codes_follow_the_hardware_key_order() {
+        let bindings = KeyBindings { keys: DEFAULTS };
+        assert_eq!(
+            bindings.gba_virtual_key_codes(),
+            [0x5a, 0x58, 0x20, 0x0d, 0x27, 0x25, 0x26, 0x28, 0x53, 0x41]
+        );
     }
 
     #[test]
