@@ -255,7 +255,12 @@ fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
         let status = if let Some(path) = bios_path {
             format!("{} · {}", l(app, "BIOS configuré", "BIOS configured"), path.file_name().unwrap_or_default().to_string_lossy())
         } else {
-            l(app, "BIOS requis uniquement pour les jeux GBA (.gba/.agb). GB et GBC fonctionnent sans BIOS.", "BIOS required only for GBA (.gba/.agb) games. GB and GBC run without it.").to_owned()
+            l(
+                app,
+                "BIOS requis uniquement pour les jeux GBA (.gba/.agb). GB et GBC fonctionnent sans BIOS.",
+                "BIOS required only for GBA (.gba/.agb) games. GB and GBC run without it.",
+            )
+            .to_owned()
         };
         c.text(x + 20, y + 190, &status, 12.0, Regular, t.dim, width - 40);
         if bios_path.is_some() {
