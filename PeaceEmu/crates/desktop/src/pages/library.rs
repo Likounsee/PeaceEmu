@@ -304,7 +304,7 @@ pub fn detail_panel(c: &mut Canvas, app: &Backend, t: Theme) {
             c,
             t,
             (dx + 20, y + 408, 266),
-            "▶  Lancer",
+            l(app, "▶  Lancer le jeu", "▶  Launch game"),
             true,
             game.available.then_some(Action::Play),
         );
