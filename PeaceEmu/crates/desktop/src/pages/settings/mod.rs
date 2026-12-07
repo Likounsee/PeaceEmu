@@ -60,7 +60,11 @@ pub(crate) fn settings(c: &mut Canvas, app: &mut Backend, t: Theme) {
             c.text(
                 x + 28,
                 top + 66,
-                if is_gba { "Manette Game Boy Advance" } else { "Manette NES — Joueur 1" },
+                if is_gba {
+                    "Manette Game Boy Advance"
+                } else {
+                    "Manette NES — Joueur 1"
+                },
                 20.0,
                 Bold,
                 t.fg,
@@ -79,8 +83,19 @@ pub(crate) fn settings(c: &mut Canvas, app: &mut Backend, t: Theme) {
                     );
                     c.text(cx, cy + 25, LABELS[i], 15.0, Medium, t.fg, 78);
                     let capturing = app.capture == Some(action);
-                    let key = if capturing { "Appuie…".to_owned() } else { app.key_label(action) };
-                    button(c, t, (cx + 72, cy, 218), &key, capturing, Some(Action::Capture(action)));
+                    let key = if capturing {
+                        "Appuie…".to_owned()
+                    } else {
+                        app.key_label(action)
+                    };
+                    button(
+                        c,
+                        t,
+                        (cx + 72, cy, 218),
+                        &key,
+                        capturing,
+                        Some(Action::Capture(action)),
+                    );
                 }
             } else {
                 const LABELS: [&str; 8] = [
@@ -93,24 +108,61 @@ pub(crate) fn settings(c: &mut Canvas, app: &mut Backend, t: Theme) {
                     );
                     c.text(cx, cy + 27, LABELS[i], 16.0, Medium, t.fg, 90);
                     let capturing = app.capture == Some(action);
-                    let key = if capturing { "Appuie sur une touche…".to_owned() } else { app.key_label(action) };
-                    button(c, t, (cx + 80, cy, 210), &key, capturing, Some(Action::Capture(action)));
+                    let key = if capturing {
+                        "Appuie sur une touche…".to_owned()
+                    } else {
+                        app.key_label(action)
+                    };
+                    button(
+                        c,
+                        t,
+                        (cx + 80, cy, 210),
+                        &key,
+                        capturing,
+                        Some(Action::Capture(action)),
+                    );
                 }
             }
-            button(c, t, (x + 28, top + 370, 190), "Réinitialiser", false, Some(Action::ResetKeys));
+            button(
+                c,
+                t,
+                (x + 28, top + 370, 190),
+                "Réinitialiser",
+                false,
+                Some(Action::ResetKeys),
+            );
             if app.capture.is_some() {
-                button(c, t, (x + 230, top + 370, 160), "Annuler", false, Some(Action::CancelCapture));
+                button(
+                    c,
+                    t,
+                    (x + 230, top + 370, 160),
+                    "Annuler",
+                    false,
+                    Some(Action::CancelCapture),
+                );
             }
             turbo_bar(c, app, t, x + 28, top + 420);
-            let installed = if is_gba { app.installed_gba.is_some() } else { app.installed.is_some() };
+            let installed = if is_gba {
+                app.installed_gba.is_some()
+            } else {
+                app.installed.is_some()
+            };
             if !installed {
                 c.text(
                     x + 28,
                     top + 490,
                     if is_gba {
-                        l(app, "Module GBA non installé : installe-le depuis la page Systèmes.", "GBA module not installed: install it from the Systems page.")
+                        l(
+                            app,
+                            "Module GBA non installé : installe-le depuis la page Systèmes.",
+                            "GBA module not installed: install it from the Systems page.",
+                        )
                     } else {
-                        l(app, "Module NES non installé : installe-le depuis la page Systèmes.", "NES module not installed: install it from the Systems page.")
+                        l(
+                            app,
+                            "Module NES non installé : installe-le depuis la page Systèmes.",
+                            "NES module not installed: install it from the Systems page.",
+                        )
                     },
                     15.0,
                     Medium,
