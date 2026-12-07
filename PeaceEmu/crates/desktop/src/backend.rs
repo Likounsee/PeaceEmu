@@ -1095,6 +1095,14 @@ impl Backend {
             self.message = format!("Installe d'abord le module {module_name}.");
             return;
         };
+        if module_id == Some("gba")
+            && !requires_gba_bios(extension)
+            && !gba_module_manager::executable_supports_gb(&executable)
+        {
+            self.page = Page::Systems;
+            self.message = "Mets à jour le module Game Boy Family vers la version 0.1.2 ou supérieure pour lancer les jeux GB/GBC.".into();
+            return;
+        }
         let mut command = Command::new(executable);
         command.arg(&path).arg("--keys").arg(codes);
         if module_id == Some("gba") && requires_gba_bios(extension) {
