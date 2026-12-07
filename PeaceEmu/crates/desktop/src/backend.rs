@@ -3,8 +3,8 @@
 use crate::consoles;
 use crate::key_bindings::{Key, KeyBindings};
 use crate::{
-    game_covers, game_names, gba_bios, gba_module_manager as gba, nes_module_manager as nes, preferences,
-    validation_history,
+    game_covers, game_names, gba_bios, gba_module_manager as gba, nes_module_manager as nes,
+    preferences, validation_history,
 };
 use emulation_core::host_runtime::{HostRuntime, HostRuntimeConfig};
 use emulation_core::module_management::ModuleId;
@@ -143,6 +143,10 @@ enum Job {
 enum Progress {
     Step(u8, &'static str, String),
     Done(Result<String, String>),
+}
+
+pub(crate) fn requires_gba_bios(extension: &str) -> bool {
+    extension.eq_ignore_ascii_case("gba") || extension.eq_ignore_ascii_case("agb")
 }
 
 pub struct Backend {
@@ -996,33 +1000,51 @@ impl Backend {
 
     fn import_gba_bios(&mut self) {
         let Some(config) = self.config.clone().filter(|_| self.can_save) else {
-            self.say("Configuration indisponible : impossible d'enregistrer le BIOS.", "Configuration unavailable: cannot store the BIOS.");
+            self.say(
+                "Configuration indisponible : impossible d'enregistrer le BIOS.",
+                "Configuration unavailable: cannot store the BIOS.",
+            );
             return;
         };
         let Some(source) = rfd::FileDialog::new()
-            .set_title(if self.english() { "Import Game Boy Advance BIOS" } else { "Importer le BIOS Game Boy Advance" })
+            .set_title(if self.english() {
+                "Import Game Boy Advance BIOS"
+            } else {
+                "Importer le BIOS Game Boy Advance"
+            })
             .add_filter("GBA BIOS (16 KiB)", &["bin", "gba", "rom"])
             .add_filter(
-                if self.english() { "All files" } else { "Tous les fichiers" },
+                if self.english() {
+                    "All files"
+                } else {
+                    "Tous les fichiers"
+                },
                 &["*"],
             )
             .pick_file()
-        else { return; };
+        else {
+            return;
+        };
         match gba_bios::import(&source, &config) {
             Ok(path) => {
                 self.gba_bios = Some(path);
-                self.say("BIOS GBA importé et enregistré localement.", "GBA BIOS imported and stored locally.");
+                self.say(
+                    "BIOS GBA importé et enregistré localement.",
+                    "GBA BIOS imported and stored locally.",
+                );
             }
             Err(error) => self.message = error,
         }
     }
 
     fn remove_gba_bios(&mut self) {
-        let Some(config) = self.config.clone() else { return; };
+        let Some(config) = self.config.clone() else {
+            return;
+        };
         match gba_bios::remove(&config) {
             Ok(()) => {
                 self.gba_bios = None;
-                self.say("BIOS GBA retiré. Le module demandera un nouvel import avant le lancement.", "GBA BIOS removed. The module will require a new import before launch.");
+                self.say("BIOS GBA retiré. Les jeux GBA en ont besoin ; les jeux GB/GBC restent lançables.", "GBA BIOS removed. GBA games require it; GB/GBC games can still launch.");
             }
             Err(error) => self.message = error,
         }
@@ -1070,7 +1092,7 @@ impl Backend {
                     .gba_virtual_key_codes()
                     .map(|code| code.to_string())
                     .join(","),
-                "Game Boy Advance",
+                "Game Boy / Game Boy Color / Game Boy Advance",
             ),
             _ => {
                 self.message = "Aucun module disponible pour cette console.".into();
@@ -1091,14 +1113,24 @@ impl Backend {
             self.message = format!("Installe d'abord le module {module_name}.");
             return;
         };
+        if module_id == Some("gba")
+            && !requires_gba_bios(extension)
+            && !gba::executable_supports_gb(&executable)
+        {
+            self.page = Page::Systems;
+            self.message = "Mets à jour le module Game Boy Family vers la version 0.1.2 ou supérieure pour lancer les jeux GB/GBC.".into();
+            return;
+        }
         let mut command = Command::new(executable);
         command.arg(&path).arg("--keys").arg(codes);
-        if module_id == Some("gba") {
+        if module_id == Some("gba") && requires_gba_bios(extension) {
             let Some(bios) = self.gba_bios.as_ref().filter(|bios| {
-                std::fs::metadata(bios).is_ok_and(|metadata| metadata.is_file() && metadata.len() == gba_bios::BIOS_SIZE)
+                std::fs::metadata(bios).is_ok_and(|metadata| {
+                    metadata.is_file() && metadata.len() == gba_bios::BIOS_SIZE
+                })
             }) else {
                 self.page = Page::Systems;
-                self.message = "Importe un BIOS GBA valide depuis la page Systèmes avant de lancer ce jeu.".into();
+                self.message = "Importe un BIOS GBA valide pour lancer les jeux GBA (.gba/.agb). Les jeux GB/GBC n'en ont pas besoin.".into();
                 return;
             };
             command.arg("--bios").arg(bios);
@@ -1684,13 +1716,13 @@ fn validate_import_file(path: &Path, english: bool) -> Result<(), String> {
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or_default();
-    if !["gb", "gbc", "gba", "nes"]
+    if !["gb", "gbc", "gba", "agb", "nes"]
         .iter()
         .any(|s| extension.eq_ignore_ascii_case(s))
     {
         return Err(pick(
-            "format non pris en charge : choisis une ROM .gb, .gbc, .gba ou .nes",
-            "unsupported file type: choose a .gb, .gbc, .gba or .nes ROM",
+            "format non pris en charge : choisis une ROM .gb, .gbc, .gba, .agb ou .nes",
+            "unsupported file type: choose a .gb, .gbc, .gba, .agb or .nes ROM",
         ));
     }
     let metadata = std::fs::metadata(path).map_err(|e| e.to_string())?;

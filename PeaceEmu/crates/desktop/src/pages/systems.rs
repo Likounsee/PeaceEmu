@@ -80,8 +80,8 @@ pub fn systems(c: &mut Canvas, app: &Backend, t: Theme) {
             x: x + 40 + card_width as i32,
             y: y + 168,
             width: card_width,
-            title: "Game Boy Advance",
-            subtitle: "Module GBA",
+            title: "Game Boy / Color / Advance",
+            subtitle: "Module GB · GBC · GBA",
             installed: app.installed_gba.as_ref(),
             version_prefix: "gba-module-",
             available: gba_available,
@@ -253,9 +253,18 @@ fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
             idle.then_some(Action::ImportGbaBios),
         );
         let status = if let Some(path) = bios_path {
-            format!("{} · {}", l(app, "BIOS configuré", "BIOS configured"), path.file_name().unwrap_or_default().to_string_lossy())
+            format!(
+                "{} · {}",
+                l(app, "BIOS configuré", "BIOS configured"),
+                path.file_name().unwrap_or_default().to_string_lossy()
+            )
         } else {
-            l(app, "BIOS requis pour lancer les jeux GBA", "BIOS required to launch GBA games").to_owned()
+            l(
+                app,
+                "BIOS requis uniquement pour les jeux GBA (.gba/.agb). GB et GBC fonctionnent sans BIOS.",
+                "BIOS required only for GBA (.gba/.agb) games. GB and GBC run without it.",
+            )
+            .to_owned()
         };
         c.text(x + 20, y + 190, &status, 12.0, Regular, t.dim, width - 40);
         if bios_path.is_some() {
@@ -272,7 +281,11 @@ fn module_card(c: &mut Canvas, app: &Backend, t: Theme, card: ModuleCard<'_>) {
         c.text(
             x + 20,
             y + 190,
-            l(app, "Lancement depuis la Bibliothèque", "Launch from the Library"),
+            l(
+                app,
+                "Lancement depuis la Bibliothèque",
+                "Launch from the Library",
+            ),
             12.0,
             Regular,
             t.dim,

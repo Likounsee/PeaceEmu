@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 pub(crate) const BIOS_SIZE: u64 = 16 * 1024;
 
 fn destination(config: &Path) -> Result<PathBuf, String> {
-    let root = config.parent().ok_or_else(|| "Dossier de configuration invalide.".to_owned())?;
+    let root = config
+        .parent()
+        .ok_or_else(|| "Dossier de configuration invalide.".to_owned())?;
     Ok(root.join("firmware").join("gba").join("bios.bin"))
 }
 
@@ -19,9 +21,12 @@ pub(crate) fn configured_path(config: Option<&Path>) -> Option<PathBuf> {
 }
 
 pub(crate) fn import(source: &Path, config: &Path) -> Result<PathBuf, String> {
-    let metadata = fs::metadata(source).map_err(|e| format!("Impossible de lire le BIOS sélectionné : {e}"))?;
+    let metadata = fs::metadata(source)
+        .map_err(|e| format!("Impossible de lire le BIOS sélectionné : {e}"))?;
     if !metadata.is_file() || metadata.len() != BIOS_SIZE {
-        return Err("BIOS GBA invalide : le fichier doit être un fichier régulier de 16 Kio.".into());
+        return Err(
+            "BIOS GBA invalide : le fichier doit être un fichier régulier de 16 Kio.".into(),
+        );
     }
     let bytes = fs::read(source).map_err(|e| format!("Impossible de lire le BIOS : {e}"))?;
     if bytes.len() as u64 != BIOS_SIZE {
@@ -29,7 +34,9 @@ pub(crate) fn import(source: &Path, config: &Path) -> Result<PathBuf, String> {
     }
 
     let target = destination(config)?;
-    let parent = target.parent().ok_or_else(|| "Dossier BIOS invalide.".to_owned())?;
+    let parent = target
+        .parent()
+        .ok_or_else(|| "Dossier BIOS invalide.".to_owned())?;
     fs::create_dir_all(parent).map_err(|e| format!("Impossible de créer le dossier BIOS : {e}"))?;
     match fs::symlink_metadata(&target) {
         Ok(meta) if !meta.file_type().is_file() => {
@@ -46,7 +53,10 @@ pub(crate) fn import(source: &Path, config: &Path) -> Result<PathBuf, String> {
         .as_nanos();
     let temporary = parent.join(format!("bios.tmp-{}-{nonce}", std::process::id()));
     let write_result = (|| {
-        let mut file = OpenOptions::new().write(true).create_new(true).open(&temporary)?;
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)?;
         file.write_all(&bytes)?;
         file.sync_all()
     })();
@@ -63,7 +73,9 @@ pub(crate) fn import(source: &Path, config: &Path) -> Result<PathBuf, String> {
     }
     if let Err(error) = fs::rename(&temporary, &target) {
         let _ = fs::remove_file(&temporary);
-        return Err(format!("Impossible de finaliser l'import du BIOS : {error}"));
+        return Err(format!(
+            "Impossible de finaliser l'import du BIOS : {error}"
+        ));
     }
     Ok(target)
 }

@@ -238,6 +238,21 @@ fn remove_installed_versions(root: &Path) -> Result<usize, String> {
     Ok(removed)
 }
 
+const GB_GBC_MINIMUM_MODULE_VERSION: (u64, u64, u64) = (0, 1, 2);
+
+fn version_supports_gb(name: &str) -> bool {
+    version_number(name).is_some_and(|version| version >= GB_GBC_MINIMUM_MODULE_VERSION)
+}
+
+/// True only when the installed executable is new enough to dispatch GB/GBC ROMs.
+pub(crate) fn executable_supports_gb(executable: &Path) -> bool {
+    executable
+        .parent()
+        .and_then(Path::file_name)
+        .and_then(|name| name.to_str())
+        .is_some_and(version_supports_gb)
+}
+
 /// Returns the newest installed GBA executable whose persisted digest still matches.
 pub(crate) fn installed_executable_path() -> Option<PathBuf> {
     let root = module_root().ok()?;
@@ -679,6 +694,19 @@ mod tests {
             &fs::read_to_string(&checksum_path).expect("repaired checksum must be readable")
         ));
         fs::remove_dir_all(directory).expect("temporary test directory must be removed");
+    }
+
+    #[test]
+    fn only_the_combined_module_version_supports_gb_and_gbc_dispatch() {
+        assert!(!version_supports_gb("gba-module-0.1.1"));
+        assert!(version_supports_gb("gba-module-0.1.2"));
+        assert!(version_supports_gb("gba-module-0.2.0"));
+        assert!(executable_supports_gb(Path::new(
+            "modules/gba-module-0.1.2/peaceemu-gba-desktop.exe"
+        )));
+        assert!(!executable_supports_gb(Path::new(
+            "modules/gba-module-0.1.1/peaceemu-gba-desktop.exe"
+        )));
     }
 
     #[test]

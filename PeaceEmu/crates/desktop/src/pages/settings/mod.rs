@@ -52,7 +52,7 @@ pub(crate) fn settings(c: &mut Canvas, app: &mut Backend, t: Theme) {
                 c,
                 t,
                 (x + 170, top + 22, 210),
-                "Game Boy Advance",
+                "Game Boy / Color / Advance",
                 app.controls_profile == 1,
                 Some(Action::ControlProfile(1)),
             );
@@ -61,7 +61,7 @@ pub(crate) fn settings(c: &mut Canvas, app: &mut Backend, t: Theme) {
                 x + 28,
                 top + 66,
                 if is_gba {
-                    "Manette Game Boy Advance"
+                    "Manette GB / GBC / GBA"
                 } else {
                     "Manette NES — Joueur 1"
                 },

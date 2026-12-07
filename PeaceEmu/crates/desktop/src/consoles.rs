@@ -23,12 +23,12 @@ pub const CONSOLES: &[ConsoleInfo] = &[
     ConsoleInfo {
         name: "Game Boy",
         extensions: &["gb"],
-        module_id: None,
+        module_id: Some("gba"),
     },
     ConsoleInfo {
         name: "Game Boy Color",
         extensions: &["gbc"],
-        module_id: None,
+        module_id: Some("gba"),
     },
     ConsoleInfo {
         name: "Game Boy Advance",
@@ -89,7 +89,8 @@ mod tests {
     #[test]
     fn only_consoles_with_a_module_can_launch() {
         assert_eq!(module_for("nes"), Some("nes"));
-        assert_eq!(module_for("gb"), None);
+        assert_eq!(module_for("gb"), Some("gba"));
+        assert_eq!(module_for("gbc"), Some("gba"));
         assert_eq!(module_for("gba"), Some("gba"));
         assert_eq!(module_for("agb"), Some("gba"));
     }
